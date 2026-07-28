@@ -1,6 +1,9 @@
-// CHAVES DO SUPABASE JÁ CONFIGURADAS:
-const SUPABASE_URL = 'https://rsicuiqukxmulhbkvum.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Q26lRqxPocPe4tNavYnHNw_W53L9ic3';
+// =========================================================
+// PREENCHA ABAIXO COM AS SUAS CHAVES DO SUPABASE:
+// =========================================================
+const SUPABASE_URL = 'HTTPS://SEU-PROJETO.SUPABASE.CO';
+const SUPABASE_ANON_KEY = 'SUA-CHAVE-ANON-AQUI';
+// =========================================================
 
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -11,7 +14,7 @@ const addForm = document.getElementById('add-movie-form');
 const pendingList = document.getElementById('pending-list');
 const watchedList = document.getElementById('watched-list');
 
-let currentUserName = localStorage.getItem('cinelist_user_name') || 'Anônimo';
+let currentUserName = localStorage.getItem('cinelist_user_name') || '';
 
 _supabase.auth.getSession().then(({ data: { session } }) => {
   if (session) showApp();
@@ -19,16 +22,29 @@ _supabase.auth.getSession().then(({ data: { session } }) => {
 
 loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const name = document.getElementById('user-name').value.trim();
-  const email = document.getElementById('login-email').value;
+  const email = document.getElementById('login-email').value.trim();
   const password = document.getElementById('login-password').value;
-  
-  currentUserName = name || 'Anônimo';
-  localStorage.setItem('cinelist_user_name', currentUserName);
+  const errorEl = document.getElementById('login-error');
 
-  const { error } = await _supabase.auth.signInWithPassword({ email, password });
+  errorEl.innerText = "Entrando...";
+
+  // Tentar Login
+  let { data, error } = await _supabase.auth.signInWithPassword({ email, password });
+
+  // Se a conta não existir, cadastra automaticamente no Supabase
+  if (error && (error.message.includes("Invalid login credentials") || error.message.includes("invalid_credentials"))) {
+    errorEl.innerText = "Criando conta...";
+    const signUpResult = await _supabase.auth.signUp({ email, password });
+    if (signUpResult.error) {
+      errorEl.innerText = "Erro: " + signUpResult.error.message;
+      return;
+    }
+    data = signUpResult.data;
+    error = null;
+  }
+
   if (error) {
-    document.getElementById('login-error').innerText = "Erro ao entrar: " + error.message;
+    errorEl.innerText = "Erro ao entrar: " + error.message;
   } else {
     showApp();
   }
@@ -40,9 +56,24 @@ document.getElementById('logout-btn').addEventListener('click', async () => {
   location.reload();
 });
 
+function editName() {
+  const newName = prompt("Como você quer ser chamado(a) no app?", currentUserName || "Yuri");
+  if (newName && newName.trim()) {
+    currentUserName = newName.trim();
+    localStorage.setItem('cinelist_user_name', currentUserName);
+    document.getElementById('user-greeting').innerText = `Perfil: ${currentUserName}`;
+  }
+}
+
 function showApp() {
   authContainer.classList.add('hidden');
   appContainer.classList.remove('hidden');
+  
+  if (!currentUserName) {
+    currentUserName = prompt("Qual é o seu nome (ex: Yuri, Mãe)?", "Anônimo") || "Anônimo";
+    localStorage.setItem('cinelist_user_name', currentUserName);
+  }
+
   document.getElementById('user-greeting').innerText = `Perfil: ${currentUserName}`;
   loadMovies();
 }

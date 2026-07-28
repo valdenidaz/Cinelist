@@ -12,11 +12,11 @@
 </head>
 <body>
 
-  <!-- BRILHOS DE FUNDO (GLOW EFFECTS) -->
+  <!-- BRILHOS DE FUNDO -->
   <div class="bg-glow glow-1"></div>
   <div class="bg-glow glow-2"></div>
 
-  <!-- TELA DE LOGIN -->
+  <!-- TELA DE LOGIN (SOMENTE EMAIL E SENHA) -->
   <div id="auth-container" class="glass-card">
     <div class="app-icon">🎬</div>
     <h1>CineList</h1>
@@ -24,15 +24,12 @@
     
     <form id="login-form">
       <div class="input-group">
-        <input type="text" id="user-name" placeholder="Seu Nome" required />
-      </div>
-      <div class="input-group">
         <input type="email" id="login-email" placeholder="E-mail" required />
       </div>
       <div class="input-group">
         <input type="password" id="login-password" placeholder="Senha" required />
       </div>
-      <button type="submit" class="ios-btn">Entrar</button>
+      <button type="submit" class="ios-btn">Entrar / Cadastrar</button>
     </form>
     <p id="login-error" class="error-msg"></p>
   </div>
@@ -42,7 +39,10 @@
     <header class="app-header">
       <div>
         <span class="badge">🍿 CineList</span>
-        <p id="user-greeting" class="user-greeting"></p>
+        <div class="profile-row">
+          <p id="user-greeting" class="user-greeting"></p>
+          <button onclick="editName()" class="edit-btn">✏️ Editar</button>
+        </div>
       </div>
       <button id="logout-btn" class="ios-btn-secondary">Sair</button>
     </header>
