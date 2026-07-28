@@ -1,9 +1,6 @@
-// =========================================================
-// PREENCHA ABAIXO COM AS SUAS CHAVES DO SUPABASE:
-// =========================================================
-const SUPABASE_URL = 'HTTPS://SEU-PROJETO.SUPABASE.CO';
-const SUPABASE_ANON_KEY = 'SUA-CHAVE-ANON-AQUI';
-// =========================================================
+// CHAVES DO SUPABASE CONFIGURADAS AUTOMATICAMENTE:
+const SUPABASE_URL = 'https://rsicuiqukxmulhbkvum.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzaWN1aXF4a3htdWxoYmtidnVtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyMTIyMTcsImV4cCI6MjEwMDc4ODIxN30.vIafrVjkAiwfJLGVKmYETmsGe6q2BqQh1DXwCk5ng3I';
 
 const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
