@@ -174,6 +174,29 @@
     cursor:pointer;
   }
   .edit-name-link:hover{ color:var(--gold); }
+  .header-actions{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .icon-btn{
+    background:none;
+    border:1px solid rgba(255,255,255,0.15);
+    color:var(--muted);
+    font-size:0.95rem;
+    padding:6px 10px;
+    border-radius:20px;
+  }
+  .icon-btn:hover{ color:var(--text); border-color:var(--gold-dim); }
+  .icon-btn-plain{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:0.95rem;
+    padding:4px 2px;
+    opacity:0.55;
+  }
+  .icon-btn-plain:hover{ opacity:1; color:var(--gold); }
   .edit-name-actions{
     display:flex;
     gap:10px;
@@ -288,6 +311,37 @@
   }
   .draw-empty{ color:var(--muted); font-size:0.9rem; margin-bottom:14px; }
   .draw-actions{ display:flex; gap:10px; justify-content:center; }
+
+  /* ---------- Histórico ---------- */
+  .history-box{ max-width:460px; text-align:left; }
+  .history-box .draw-title{ text-align:center; }
+  .history-list{
+    max-height:52vh;
+    overflow-y:auto;
+    margin-bottom:16px;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding-right:4px;
+  }
+  .history-item{
+    font-size:0.85rem;
+    color:var(--text);
+    border-bottom:1px dashed rgba(255,255,255,0.08);
+    padding-bottom:8px;
+  }
+  .history-time{
+    display:block;
+    font-size:0.7rem;
+    color:var(--muted);
+    margin-top:2px;
+  }
+  .history-empty{
+    color:var(--muted);
+    font-size:0.85rem;
+    text-align:center;
+    padding:10px 0;
+  }
   .logout{
     background:none;
     border:1px solid rgba(255,255,255,0.15);
@@ -486,7 +540,10 @@
         Oi, <b id="user-name">-</b>
         <a id="btn-edit-name" class="edit-name-link" title="Mudar meu nome">editar nome</a>
       </div>
-      <button class="logout" id="btn-logout">Sair</button>
+      <div class="header-actions">
+        <button class="icon-btn-plain" id="btn-history" title="Histórico">📜</button>
+        <button class="logout" id="btn-logout">Sair</button>
+      </div>
     </div>
 
     <div id="edit-name-box" class="card hidden">
@@ -529,6 +586,16 @@
         <div class="draw-actions">
           <button id="btn-draw-again" class="btn-primary hidden">Sortear de novo</button>
           <button id="btn-draw-close" class="btn-secondary">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="history-modal" class="draw-overlay hidden">
+      <div class="draw-box history-box">
+        <div class="draw-title">📜 Histórico</div>
+        <div id="history-list" class="history-list"></div>
+        <div class="draw-actions">
+          <button id="btn-history-close" class="btn-secondary">Fechar</button>
         </div>
       </div>
     </div>
@@ -579,6 +646,10 @@
   const drawEmpty = document.getElementById('draw-empty');
   const btnDrawAgain = document.getElementById('btn-draw-again');
   const btnDrawClose = document.getElementById('btn-draw-close');
+  const btnHistory = document.getElementById('btn-history');
+  const historyModal = document.getElementById('history-modal');
+  const historyList = document.getElementById('history-list');
+  const btnHistoryClose = document.getElementById('btn-history-close');
 
   let isSignUp = false;
 
@@ -738,22 +809,36 @@
     loadMovies(); // atualiza o nome em todos os filmes que essa pessoa já adicionou
   });
 
+  // ---- histórico de ações ----
+  async function logAction(action, movieId, movieTitle, oldValue = null, newValue = null) {
+    const { error } = await sb.from('activity_log').insert({
+      movie_id: movieId,
+      movie_title: movieTitle,
+      actor_id: currentUserId,
+      action,
+      old_value: oldValue,
+      new_value: newValue
+    });
+    if (error) console.error('erro ao registrar histórico:', error);
+  }
+
   // ---- adicionar filme ----
   async function addMovie() {
     const title = inputMovie.value.trim();
     if (!title) return;
     btnAdd.disabled = true;
-    const { error } = await sb.from('movies').insert({
+    const { data, error } = await sb.from('movies').insert({
       title,
       added_by: currentUserId,
       watched: false
-    });
+    }).select().single();
     btnAdd.disabled = false;
     if (error) {
       alert('Erro ao adicionar: ' + error.message);
       return;
     }
     inputMovie.value = '';
+    await logAction('added', data.id, title);
     loadMovies();
   }
   btnAdd.addEventListener('click', addMovie);
@@ -762,9 +847,10 @@
   });
 
   // ---- editar título do filme ----
-  async function saveMovieTitle(id, newTitle) {
+  async function saveMovieTitle(id, oldTitle, newTitle) {
     const { error } = await sb.from('movies').update({ title: newTitle }).eq('id', id);
-    if (error) alert('Erro ao editar: ' + error.message);
+    if (error) { alert('Erro ao editar: ' + error.message); loadMovies(); return; }
+    await logAction('title_edited', id, newTitle, oldTitle, newTitle);
     loadMovies();
   }
 
@@ -787,7 +873,7 @@
         done = true;
         const newVal = input.value.trim();
         if (save && newVal && newVal !== original) {
-          saveMovieTitle(movie.id, newVal);
+          saveMovieTitle(movie.id, original, newVal);
         } else {
           titleDiv.textContent = original;
         }
@@ -801,18 +887,21 @@
   }
 
   // ---- marcar como assistido / desmarcar ----
-  async function toggleWatched(id, currentlyWatched) {
+  async function toggleWatched(id, currentlyWatched, title) {
+    const newState = !currentlyWatched;
     const { error } = await sb.from('movies').update({
-      watched: !currentlyWatched,
-      watched_at: !currentlyWatched ? new Date().toISOString() : null
+      watched: newState,
+      watched_at: newState ? new Date().toISOString() : null
     }).eq('id', id);
-    if (error) alert('Erro: ' + error.message);
+    if (error) { alert('Erro: ' + error.message); return; }
+    await logAction(newState ? 'watched' : 'unwatched', id, title);
     loadMovies();
   }
 
   // ---- excluir filme ----
-  async function deleteMovie(id) {
+  async function deleteMovie(id, title) {
     if (!confirm('Remover esse filme da lista?')) return;
+    await logAction('deleted', id, title);
     const { error } = await sb.from('movies').delete().eq('id', id);
     if (error) alert('Erro: ' + error.message);
     loadMovies();
@@ -845,8 +934,8 @@
     const label = movie.watched ? 'assistido' : 'adicionado';
     div.querySelector('.ticket-meta').textContent =
       `${addedByName} · ${label} em ${formatDate(dateRef)}`;
-    div.querySelector('.punch').addEventListener('click', () => toggleWatched(movie.id, movie.watched));
-    div.querySelector('.del-btn').addEventListener('click', () => deleteMovie(movie.id));
+    div.querySelector('.punch').addEventListener('click', () => toggleWatched(movie.id, movie.watched, movie.title));
+    div.querySelector('.del-btn').addEventListener('click', () => deleteMovie(movie.id, movie.title));
     return div;
   }
 
@@ -877,6 +966,65 @@
     emptyHint.classList.toggle('hidden', data.length !== 0);
 
     currentPendingTitles = pending.map(m => m.title);
+  }
+
+  // ---- painel de histórico ----
+  btnHistory.addEventListener('click', () => {
+    historyModal.classList.remove('hidden');
+    loadHistory();
+  });
+  btnHistoryClose.addEventListener('click', () => {
+    historyModal.classList.add('hidden');
+  });
+
+  function formatDateTime(iso) {
+    const d = new Date(iso);
+    const date = d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return `${date} às ${time}`;
+  }
+
+  function describeLog(entry) {
+    const name = profilesMap[entry.actor_id] || 'Alguém';
+    const title = entry.movie_title || 'um filme';
+    switch (entry.action) {
+      case 'added': return `${name} adicionou "${title}"`;
+      case 'title_edited': return `${name} mudou o nome de "${entry.old_value}" pra "${entry.new_value}"`;
+      case 'watched': return `${name} marcou "${title}" como assistido`;
+      case 'unwatched': return `${name} desmarcou "${title}"`;
+      case 'deleted': return `${name} removeu "${title}" da lista`;
+      default: return `${name} fez uma alteração em "${title}"`;
+    }
+  }
+
+  async function loadHistory() {
+    historyList.innerHTML = '<div class="history-empty">Carregando...</div>';
+    const { data, error } = await sb.from('activity_log')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (error) {
+      historyList.innerHTML = '<div class="history-empty">Erro ao carregar histórico.</div>';
+      return;
+    }
+    if (!data.length) {
+      historyList.innerHTML = '<div class="history-empty">Nada por aqui ainda 🎬</div>';
+      return;
+    }
+    historyList.innerHTML = '';
+    data.forEach(entry => {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = describeLog(entry);
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'history-time';
+      timeSpan.textContent = formatDateTime(entry.created_at);
+      div.appendChild(msgSpan);
+      div.appendChild(timeSpan);
+      historyList.appendChild(div);
+    });
   }
 
   // ---- sorteio de filme ----
