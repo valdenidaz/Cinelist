@@ -31,7 +31,7 @@
     font-family:'Work Sans', sans-serif;
     display:flex;
     justify-content:center;
-    padding:24px 16px 80px;
+    padding:24px 16px 130px;
   }
   .wrap{width:100%; max-width:560px;}
 
@@ -178,6 +178,90 @@
   }
   .btn-secondary:hover{ color:var(--text); border-color:var(--gold-dim); }
   .add-card{ margin-top:20px; }
+
+  /* ---------- Barra fixa de adicionar filme ---------- */
+  .add-bar{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    background:var(--surface);
+    border-top:1px solid rgba(255,255,255,0.08);
+    box-shadow:0 -6px 20px rgba(0,0,0,0.45);
+    z-index:40;
+  }
+  .add-bar-inner{
+    max-width:560px;
+    margin:0 auto;
+    padding:14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* ---------- Botão flutuante de sorteio ---------- */
+  .fab-draw{
+    position:fixed;
+    right:20px;
+    bottom:104px;
+    width:54px; height:54px;
+    border-radius:50%;
+    border:none;
+    background:var(--gold);
+    color:#241c0a;
+    font-size:1.5rem;
+    box-shadow:0 6px 16px rgba(0,0,0,0.45);
+    z-index:45;
+  }
+  .fab-draw:hover{ background:#f0c563; }
+
+  /* ---------- Modal de sorteio ---------- */
+  .draw-overlay{
+    position:fixed; inset:0;
+    background:rgba(10,8,16,0.82);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    padding:20px;
+  }
+  .draw-box{
+    background:var(--surface);
+    border:1px solid rgba(232,185,74,0.35);
+    border-radius:16px;
+    padding:28px 24px;
+    max-width:400px;
+    width:100%;
+    text-align:center;
+    box-shadow:0 0 40px rgba(232,185,74,0.15);
+  }
+  .draw-title{
+    font-family:'Bebas Neue', sans-serif;
+    letter-spacing:2px;
+    color:var(--gold);
+    font-size:1.5rem;
+    margin-bottom:18px;
+  }
+  .draw-slot{
+    min-height:64px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Bebas Neue', sans-serif;
+    font-size:1.7rem;
+    letter-spacing:1px;
+    color:var(--text);
+    background:var(--surface-2);
+    border-radius:10px;
+    padding:14px 12px;
+    margin-bottom:18px;
+    word-break:break-word;
+  }
+  .draw-slot.landed{
+    animation: land-pulse 0.5s ease;
+    color:var(--gold);
+    box-shadow:0 0 24px rgba(232,185,74,0.35) inset;
+  }
+  @keyframes land-pulse{
+    0%{ transform:scale(0.9); }
+    60%{ transform:scale(1.06); }
+    100%{ transform:scale(1); }
+  }
+  .draw-empty{ color:var(--muted); font-size:0.9rem; margin-bottom:14px; }
+  .draw-actions{ display:flex; gap:10px; justify-content:center; }
   .logout{
     background:none;
     border:1px solid rgba(255,255,255,0.15);
@@ -398,10 +482,26 @@
       <div id="empty-hint" class="empty-hint hidden">Nenhum filme ainda. Adicione o primeiro ali em cima! 🎬</div>
     </div>
 
-    <div class="card add-card">
-      <div class="add-row">
-        <input id="input-movie" type="text" placeholder="Nome do filme..." />
-        <button id="btn-add">+</button>
+    <div id="add-bar" class="add-bar">
+      <div class="add-bar-inner">
+        <div class="add-row">
+          <input id="input-movie" type="text" placeholder="Nome do filme..." />
+          <button id="btn-add">+</button>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-open-draw" class="fab-draw" title="Sortear um filme">🎲</button>
+
+    <div id="draw-modal" class="draw-overlay hidden">
+      <div class="draw-box">
+        <div class="draw-title">Qual filme hoje?</div>
+        <div id="draw-slot" class="draw-slot">🎬</div>
+        <div id="draw-empty" class="draw-empty hidden">Nenhum filme pra sortear ainda — adicione algum primeiro!</div>
+        <div class="draw-actions">
+          <button id="btn-draw-again" class="btn-primary hidden">Sortear de novo</button>
+          <button id="btn-draw-close" class="btn-secondary">Fechar</button>
+        </div>
       </div>
     </div>
   </div>
@@ -445,6 +545,12 @@
   const pendingLabel = document.getElementById('pending-label');
   const watchedLabel = document.getElementById('watched-label');
   const emptyHint = document.getElementById('empty-hint');
+  const btnOpenDraw = document.getElementById('btn-open-draw');
+  const drawModal = document.getElementById('draw-modal');
+  const drawSlot = document.getElementById('draw-slot');
+  const drawEmpty = document.getElementById('draw-empty');
+  const btnDrawAgain = document.getElementById('btn-draw-again');
+  const btnDrawClose = document.getElementById('btn-draw-close');
 
   let isSignUp = false;
 
@@ -496,6 +602,7 @@
   let currentUserId = null;
   let currentDisplayName = '';
   let profilesMap = {};
+  let currentPendingTitles = [];
   let moviesChannel = null;
   let profilesChannel = null;
 
@@ -740,7 +847,50 @@
     pendingLabel.classList.toggle('hidden', pending.length === 0);
     watchedLabel.classList.toggle('hidden', watched.length === 0);
     emptyHint.classList.toggle('hidden', data.length !== 0);
+
+    currentPendingTitles = pending.map(m => m.title);
   }
+
+  // ---- sorteio de filme ----
+  let drawInterval = null;
+
+  function runDraw() {
+    clearInterval(drawInterval);
+    drawSlot.classList.remove('landed');
+
+    if (currentPendingTitles.length === 0) {
+      drawSlot.textContent = '🎬';
+      drawEmpty.classList.remove('hidden');
+      btnDrawAgain.classList.add('hidden');
+      return;
+    }
+
+    drawEmpty.classList.add('hidden');
+    btnDrawAgain.classList.add('hidden');
+
+    let ticks = 0;
+    const totalTicks = 16;
+    drawInterval = setInterval(() => {
+      const pick = currentPendingTitles[Math.floor(Math.random() * currentPendingTitles.length)];
+      drawSlot.textContent = pick;
+      ticks++;
+      if (ticks >= totalTicks) {
+        clearInterval(drawInterval);
+        drawSlot.classList.add('landed');
+        btnDrawAgain.classList.remove('hidden');
+      }
+    }, 90);
+  }
+
+  btnOpenDraw.addEventListener('click', () => {
+    drawModal.classList.remove('hidden');
+    runDraw();
+  });
+  btnDrawAgain.addEventListener('click', runDraw);
+  btnDrawClose.addEventListener('click', () => {
+    clearInterval(drawInterval);
+    drawModal.classList.add('hidden');
+  });
 </script>
 </body>
 </html>
