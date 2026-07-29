@@ -73,6 +73,16 @@
     letter-spacing:0.5px;
   }
 
+  .filmstrip{
+    height:10px;
+    margin:16px auto 0;
+    max-width:220px;
+    background-image: radial-gradient(circle, rgba(232,185,74,0.35) 1.6px, transparent 1.6px);
+    background-size: 14px 10px;
+    background-position: center;
+    opacity:0.7;
+  }
+
   /* ---------- Cards / surfaces ---------- */
   .card{
     background:var(--surface);
@@ -80,6 +90,7 @@
     border-radius:14px;
     padding:22px;
     margin-top:18px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
 
   /* ---------- Auth ---------- */
@@ -207,8 +218,13 @@
     font-size:1.5rem;
     box-shadow:0 6px 16px rgba(0,0,0,0.45);
     z-index:45;
+    animation: fab-glow 3.2s ease-in-out infinite;
   }
   .fab-draw:hover{ background:#f0c563; }
+  @keyframes fab-glow{
+    0%, 100%{ box-shadow:0 6px 16px rgba(0,0,0,0.45), 0 0 0 rgba(232,185,74,0); }
+    50%{ box-shadow:0 6px 16px rgba(0,0,0,0.45), 0 0 14px rgba(232,185,74,0.55); }
+  }
 
   /* ---------- Modal de sorteio ---------- */
   .draw-overlay{
@@ -217,6 +233,11 @@
     display:flex; align-items:center; justify-content:center;
     z-index:100;
     padding:20px;
+    animation: overlay-fade 0.25s ease;
+  }
+  @keyframes overlay-fade{
+    from{ opacity:0; }
+    to{ opacity:1; }
   }
   .draw-box{
     background:var(--surface);
@@ -227,6 +248,11 @@
     width:100%;
     text-align:center;
     box-shadow:0 0 40px rgba(232,185,74,0.15);
+    animation: box-pop 0.3s ease;
+  }
+  @keyframes box-pop{
+    from{ opacity:0; transform:scale(0.92) translateY(8px); }
+    to{ opacity:1; transform:scale(1) translateY(0); }
   }
   .draw-title{
     font-family:'Bebas Neue', sans-serif;
@@ -329,6 +355,7 @@
     border-radius:12px;
     padding:14px 16px 14px 14px;
     transition:opacity 0.3s ease;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
   }
   .ticket.watched{ opacity:0.55; }
 
@@ -420,6 +447,7 @@
     <h1>CineList</h1>
     <div class="bulbs"><span></span><span></span><span></span><span></span><span></span></div>
     <div class="subtitle">filmes pra assistir junto</div>
+    <div class="filmstrip"></div>
   </div>
 
   <!-- ===================== TELA DE LOGIN / CADASTRO ===================== -->
@@ -473,10 +501,10 @@
     </div>
 
     <div class="list">
-      <div id="pending-label" class="section-label hidden">Pra assistir</div>
+      <div id="pending-label" class="section-label hidden">🍿 Pra assistir</div>
       <div id="pending-list"></div>
 
-      <div id="watched-label" class="section-label hidden">Já assistidos</div>
+      <div id="watched-label" class="section-label hidden">🎞️ Já assistidos</div>
       <div id="watched-list"></div>
 
       <div id="empty-hint" class="empty-hint hidden">Nenhum filme ainda. Adicione o primeiro ali em cima! 🎬</div>
@@ -852,11 +880,13 @@
   }
 
   // ---- sorteio de filme ----
-  let drawInterval = null;
+  let drawTimeout = null;
+  let drawToken = 0;
 
   function runDraw() {
-    clearInterval(drawInterval);
+    clearTimeout(drawTimeout);
     drawSlot.classList.remove('landed');
+    const myToken = ++drawToken;
 
     if (currentPendingTitles.length === 0) {
       drawSlot.textContent = '🎬';
@@ -868,18 +898,24 @@
     drawEmpty.classList.add('hidden');
     btnDrawAgain.classList.add('hidden');
 
-    let ticks = 0;
-    const totalTicks = 16;
-    drawInterval = setInterval(() => {
+    const totalTicks = 30; // ~4.5s no total, desacelerando no final
+    let tick = 0;
+
+    function nextTick() {
+      if (myToken !== drawToken) return; // cancelado (modal fechado / novo sorteio)
       const pick = currentPendingTitles[Math.floor(Math.random() * currentPendingTitles.length)];
       drawSlot.textContent = pick;
-      ticks++;
-      if (ticks >= totalTicks) {
-        clearInterval(drawInterval);
+      tick++;
+      if (tick >= totalTicks) {
         drawSlot.classList.add('landed');
         btnDrawAgain.classList.remove('hidden');
+        return;
       }
-    }, 90);
+      const progress = tick / totalTicks;
+      const delay = 70 + Math.pow(progress, 2) * 260; // começa rápido, termina devagar
+      drawTimeout = setTimeout(nextTick, delay);
+    }
+    nextTick();
   }
 
   btnOpenDraw.addEventListener('click', () => {
@@ -888,7 +924,8 @@
   });
   btnDrawAgain.addEventListener('click', runDraw);
   btnDrawClose.addEventListener('click', () => {
-    clearInterval(drawInterval);
+    drawToken++; // cancela qualquer sorteio em andamento
+    clearTimeout(drawTimeout);
     drawModal.classList.add('hidden');
   });
 </script>
