@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CineList</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --bg: #14121f;
+    --surface: #1f1b2e;
+    --surface-2: #262138;
+    --gold: #e8b94a;
+    --gold-dim: #a9863a;
+    --text: #f2eee6;
+    --muted: #9a8fae;
+    --rose-dim: #6b5c73;
+    --danger: #d9695f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(232,185,74,0.08), transparent 40%),
+      radial-gradient(circle at 90% 10%, rgba(107,92,115,0.15), transparent 45%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Work Sans', sans-serif;
+    display:flex;
+    justify-content:center;
+    padding:24px 16px 80px;
+  }
+  .wrap{width:100%; max-width:560px;}
+
+  /* ---------- Marquee header ---------- */
+  .marquee{
+    text-align:center;
+    padding:18px 10px 22px;
+    position:relative;
+  }
+  .marquee h1{
+    font-family:'Bebas Neue', sans-serif;
+    font-size:clamp(2.4rem, 9vw, 3.4rem);
+    letter-spacing:3px;
+    margin:0;
+    color:var(--gold);
+    text-shadow:0 0 18px rgba(232,185,74,0.35);
+  }
+  .marquee .bulbs{
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    margin-top:6px;
+  }
+  .marquee .bulbs span{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--gold);
+    opacity:0.85;
+    box-shadow:0 0 6px var(--gold);
+    animation: blink 2.4s infinite;
+  }
+  .marquee .bulbs span:nth-child(odd){ animation-delay:1.2s; }
+  @keyframes blink{ 0%,100%{opacity:.25;} 50%{opacity:1;} }
+
+  .subtitle{
+    text-align:center;
+    color:var(--muted);
+    font-size:0.85rem;
+    margin-top:2px;
+    letter-spacing:0.5px;
+  }
+
+  /* ---------- Cards / surfaces ---------- */
+  .card{
+    background:var(--surface);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:14px;
+    padding:22px;
+    margin-top:18px;
+  }
+
+  /* ---------- Auth ---------- */
+  .field{ margin-bottom:14px; }
+  .field label{
+    display:block;
+    font-size:0.75rem;
+    color:var(--muted);
+    letter-spacing:0.5px;
+    margin-bottom:6px;
+    text-transform:uppercase;
+  }
+  .field input{
+    width:100%;
+    padding:11px 12px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.12);
+    background:var(--surface-2);
+    color:var(--text);
+    font-size:1rem;
+    font-family:inherit;
+  }
+  .field input:focus{
+    outline:none;
+    border-color:var(--gold-dim);
+  }
+  button{
+    font-family:inherit;
+    cursor:pointer;
+  }
+  .btn-primary{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    background:var(--gold);
+    color:#241c0a;
+    font-weight:700;
+    font-size:1rem;
+    letter-spacing:0.3px;
+  }
+  .btn-primary:hover{ background:#f0c563; }
+  .btn-primary:disabled{ opacity:0.6; cursor:default; }
+
+  .switch-mode{
+    text-align:center;
+    margin-top:14px;
+    font-size:0.88rem;
+    color:var(--muted);
+  }
+  .switch-mode a{
+    color:var(--gold);
+    cursor:pointer;
+    text-decoration:none;
+    font-weight:600;
+  }
+  .error-msg{
+    color:var(--danger);
+    font-size:0.85rem;
+    margin-top:4px;
+    min-height:1.1em;
+  }
+
+  /* ---------- App header ---------- */
+  .app-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:6px;
+  }
+  .app-header .hello{
+    font-size:0.9rem;
+    color:var(--muted);
+  }
+  .app-header .hello b{ color:var(--text); }
+  .logout{
+    background:none;
+    border:1px solid rgba(255,255,255,0.15);
+    color:var(--muted);
+    font-size:0.8rem;
+    padding:6px 12px;
+    border-radius:20px;
+  }
+  .logout:hover{ color:var(--text); border-color:var(--gold-dim); }
+
+  /* ---------- Add movie ---------- */
+  .add-row{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+  }
+  .add-row input{
+    flex:1;
+    padding:12px 14px;
+    border-radius:10px;
+    border:1px solid rgba(255,255,255,0.12);
+    background:var(--surface-2);
+    color:var(--text);
+    font-size:1rem;
+    font-family:inherit;
+  }
+  .add-row input:focus{ outline:none; border-color:var(--gold-dim); }
+  .add-row button{
+    padding:0 20px;
+    border:none;
+    border-radius:10px;
+    background:var(--gold);
+    color:#241c0a;
+    font-weight:700;
+    font-size:1.4rem;
+    line-height:1;
+  }
+  .add-row button:hover{ background:#f0c563; }
+
+  /* ---------- Ticket list ---------- */
+  .list{ margin-top:22px; display:flex; flex-direction:column; gap:12px; }
+  .section-label{
+    font-size:0.72rem;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:20px 0 4px 4px;
+  }
+  .empty-hint{
+    color:var(--muted);
+    font-size:0.9rem;
+    text-align:center;
+    padding:20px 10px;
+    border:1px dashed rgba(255,255,255,0.15);
+    border-radius:12px;
+  }
+
+  .ticket{
+    position:relative;
+    display:flex;
+    align-items:center;
+    gap:14px;
+    background:var(--surface);
+    border:1px solid rgba(255,255,255,0.06);
+    border-radius:12px;
+    padding:14px 16px 14px 14px;
+    transition:opacity 0.3s ease;
+  }
+  .ticket.watched{ opacity:0.55; }
+
+  .punch{
+    flex:none;
+    width:34px;height:34px;
+    border-radius:50%;
+    border:2px solid var(--gold-dim);
+    background:transparent;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--gold);
+    font-size:1.1rem;
+    transition:all 0.2s ease;
+  }
+  .ticket.watched .punch{
+    background:var(--gold);
+    color:#241c0a;
+    border-color:var(--gold);
+  }
+
+  .ticket-body{ flex:1; min-width:0; }
+  .ticket-title{
+    font-size:1.05rem;
+    font-weight:600;
+    word-break:break-word;
+  }
+  .ticket.watched .ticket-title{
+    text-decoration:line-through;
+    text-decoration-color:var(--rose-dim);
+    color:var(--muted);
+  }
+  .ticket-meta{
+    margin-top:3px;
+    font-size:0.72rem;
+    color:var(--muted);
+    opacity:0.75;
+    letter-spacing:0.2px;
+  }
+
+  .del-btn{
+    flex:none;
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:1rem;
+    padding:4px 6px;
+    opacity:0.5;
+  }
+  .del-btn:hover{ opacity:1; color:var(--danger); }
+
+  .stub-line{
+    position:absolute;
+    left:56px;
+    top:8px;
+    bottom:8px;
+    border-left:1.5px dashed rgba(255,255,255,0.1);
+  }
+
+  .hidden{ display:none !important; }
+
+  @media (max-width:400px){
+    .card{ padding:16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="marquee">
+    <h1>CineList</h1>
+    <div class="bulbs"><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="subtitle">filmes pra assistir junto</div>
+  </div>
+
+  <!-- ===================== TELA DE LOGIN / CADASTRO ===================== -->
+  <div id="auth-screen" class="card">
+    <div id="name-field" class="field hidden">
+      <label>Seu nome</label>
+      <input id="input-name" type="text" placeholder="Como quer aparecer" />
+    </div>
+    <div class="field">
+      <label>E-mail</label>
+      <input id="input-email" type="email" placeholder="voce@email.com" />
+    </div>
+    <div class="field">
+      <label>Senha</label>
+      <input id="input-password" type="password" placeholder="••••••••" />
+    </div>
+    <div id="auth-error" class="error-msg"></div>
+    <button id="btn-auth" class="btn-primary">Entrar</button>
+    <div class="switch-mode">
+      <span id="switch-text">Ainda não tem conta?</span>
+      <a id="switch-link">Criar conta</a>
+    </div>
+  </div>
+
+  <!-- ===================== TELA DO APP ===================== -->
+  <div id="app-screen" class="hidden">
+    <div class="app-header">
+      <div class="hello">Oi, <b id="user-name">-</b></div>
+      <button class="logout" id="btn-logout">Sair</button>
+    </div>
+
+    <div class="card">
+      <div class="add-row">
+        <input id="input-movie" type="text" placeholder="Nome do filme..." />
+        <button id="btn-add">+</button>
+      </div>
+    </div>
+
+    <div class="list">
+      <div id="pending-label" class="section-label hidden">Pra assistir</div>
+      <div id="pending-list"></div>
+
+      <div id="watched-label" class="section-label hidden">Já assistidos</div>
+      <div id="watched-list"></div>
+
+      <div id="empty-hint" class="empty-hint hidden">Nenhum filme ainda. Adicione o primeiro ali em cima! 🎬</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // ======================================================================
+  // 1) PREENCHA AQUI COM OS DADOS DO SEU PROJETO SUPABASE
+  // ======================================================================
+  const SUPABASE_URL = "https://rsicuiqxkxmulhbkbvum.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_Q26lRqxPocPe4tNavYnHNw_W53L9ic3";
+  // ======================================================================
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // ---- elementos ----
+  const authScreen = document.getElementById('auth-screen');
+  const appScreen = document.getElementById('app-screen');
+  const nameField = document.getElementById('name-field');
+  const inputName = document.getElementById('input-name');
+  const inputEmail = document.getElementById('input-email');
+  const inputPassword = document.getElementById('input-password');
+  const authError = document.getElementById('auth-error');
+  const btnAuth = document.getElementById('btn-auth');
+  const switchText = document.getElementById('switch-text');
+  const switchLink = document.getElementById('switch-link');
+  const userNameEl = document.getElementById('user-name');
+  const btnLogout = document.getElementById('btn-logout');
+  const inputMovie = document.getElementById('input-movie');
+  const btnAdd = document.getElementById('btn-add');
+  const pendingList = document.getElementById('pending-list');
+  const watchedList = document.getElementById('watched-list');
+  const pendingLabel = document.getElementById('pending-label');
+  const watchedLabel = document.getElementById('watched-label');
+  const emptyHint = document.getElementById('empty-hint');
+
+  let isSignUp = false;
+
+  switchLink.addEventListener('click', () => {
+    isSignUp = !isSignUp;
+    nameField.classList.toggle('hidden', !isSignUp);
+    btnAuth.textContent = isSignUp ? 'Criar conta' : 'Entrar';
+    switchText.textContent = isSignUp ? 'Já tem conta?' : 'Ainda não tem conta?';
+    switchLink.textContent = isSignUp ? 'Entrar' : 'Criar conta';
+    authError.textContent = '';
+  });
+
+  btnAuth.addEventListener('click', async () => {
+    authError.textContent = '';
+    const email = inputEmail.value.trim();
+    const password = inputPassword.value;
+    if (!email || !password) {
+      authError.textContent = 'Preencha e-mail e senha.';
+      return;
+    }
+    btnAuth.disabled = true;
+    try {
+      if (isSignUp) {
+        const displayName = inputName.value.trim();
+        if (!displayName) {
+          authError.textContent = 'Digite seu nome.';
+          btnAuth.disabled = false;
+          return;
+        }
+        const { error } = await sb.auth.signUp({
+          email, password,
+          options: { data: { display_name: displayName } }
+        });
+        if (error) throw error;
+        authError.style.color = 'var(--gold)';
+        authError.textContent = 'Conta criada! Verifique seu e-mail se for pedido, ou já entre com Entrar.';
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (e) {
+      authError.style.color = 'var(--danger)';
+      authError.textContent = traduzErro(e.message);
+    }
+    btnAuth.disabled = false;
+  });
+
+  btnLogout.addEventListener('click', async () => {
+    await sb.auth.signOut();
+  });
+
+  function traduzErro(msg) {
+    if (!msg) return 'Algo deu errado, tenta de novo.';
+    if (msg.includes('Invalid login credentials')) return 'E-mail ou senha incorretos.';
+    if (msg.includes('already registered')) return 'Esse e-mail já tem conta. Tenta entrar.';
+    if (msg.includes('Password should be')) return 'A senha precisa ter pelo menos 6 caracteres.';
+    return msg;
+  }
+
+  // ---- alterna tela conforme login ----
+  sb.auth.onAuthStateChange((_event, session) => {
+    if (session) {
+      showApp(session);
+    } else {
+      authScreen.classList.remove('hidden');
+      appScreen.classList.add('hidden');
+    }
+  });
+
+  let currentDisplayName = '';
+  let realtimeChannel = null;
+
+  function showApp(session) {
+    authScreen.classList.add('hidden');
+    appScreen.classList.remove('hidden');
+    currentDisplayName = session.user.user_metadata?.display_name || session.user.email;
+    userNameEl.textContent = currentDisplayName;
+    loadMovies();
+    if (!realtimeChannel) {
+      realtimeChannel = sb.channel('movies-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'movies' }, loadMovies)
+        .subscribe();
+    }
+  }
+
+  // ---- adicionar filme ----
+  async function addMovie() {
+    const title = inputMovie.value.trim();
+    if (!title) return;
+    btnAdd.disabled = true;
+    const { error } = await sb.from('movies').insert({
+      title,
+      added_by_name: currentDisplayName,
+      watched: false
+    });
+    btnAdd.disabled = false;
+    if (error) {
+      alert('Erro ao adicionar: ' + error.message);
+      return;
+    }
+    inputMovie.value = '';
+    loadMovies();
+  }
+  btnAdd.addEventListener('click', addMovie);
+  inputMovie.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addMovie();
+  });
+
+  // ---- marcar como assistido / desmarcar ----
+  async function toggleWatched(id, currentlyWatched) {
+    const { error } = await sb.from('movies').update({
+      watched: !currentlyWatched,
+      watched_at: !currentlyWatched ? new Date().toISOString() : null
+    }).eq('id', id);
+    if (error) alert('Erro: ' + error.message);
+    loadMovies();
+  }
+
+  // ---- excluir filme ----
+  async function deleteMovie(id) {
+    if (!confirm('Remover esse filme da lista?')) return;
+    const { error } = await sb.from('movies').delete().eq('id', id);
+    if (error) alert('Erro: ' + error.message);
+    loadMovies();
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
+  }
+
+  function renderTicket(movie) {
+    const div = document.createElement('div');
+    div.className = 'ticket' + (movie.watched ? ' watched' : '');
+    const dateRef = movie.watched ? movie.watched_at : movie.created_at;
+    div.innerHTML = `
+      <button class="punch" title="Marcar como assistido">${movie.watched ? '✓' : ''}</button>
+      <div class="stub-line"></div>
+      <div class="ticket-body">
+        <div class="ticket-title"></div>
+        <div class="ticket-meta"></div>
+      </div>
+      <button class="del-btn" title="Remover">✕</button>
+    `;
+    div.querySelector('.ticket-title').textContent = movie.title;
+    const label = movie.watched ? 'assistido' : 'adicionado';
+    div.querySelector('.ticket-meta').textContent =
+      `${movie.added_by_name || '—'} · ${label} em ${formatDate(dateRef)}`;
+    div.querySelector('.punch').addEventListener('click', () => toggleWatched(movie.id, movie.watched));
+    div.querySelector('.del-btn').addEventListener('click', () => deleteMovie(movie.id));
+    return div;
+  }
+
+  async function loadMovies() {
+    const { data, error } = await sb
+      .from('movies')
+      .select('*')
+      .order('watched', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      console.error(error);
+      return;
+    }
+
+    pendingList.innerHTML = '';
+    watchedList.innerHTML = '';
+
+    const pending = data.filter(m => !m.watched);
+    const watched = data.filter(m => m.watched)
+      .sort((a, b) => new Date(b.watched_at || b.created_at) - new Date(a.watched_at || a.created_at));
+
+    pending.forEach(m => pendingList.appendChild(renderTicket(m)));
+    watched.forEach(m => watchedList.appendChild(renderTicket(m)));
+
+    pendingLabel.classList.toggle('hidden', pending.length === 0);
+    watchedLabel.classList.toggle('hidden', watched.length === 0);
+    emptyHint.classList.toggle('hidden', data.length !== 0);
+  }
+</script>
+</body>
+</html>
