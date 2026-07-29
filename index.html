@@ -272,7 +272,24 @@
     font-size:1.05rem;
     font-weight:600;
     word-break:break-word;
+    cursor:pointer;
   }
+  .ticket-title:hover{
+    text-decoration:underline dotted;
+    text-decoration-color:var(--gold-dim);
+  }
+  .edit-title-input{
+    width:100%;
+    font-family:inherit;
+    font-size:1.05rem;
+    font-weight:600;
+    background:var(--surface-2);
+    color:var(--text);
+    border:1px solid var(--gold-dim);
+    border-radius:6px;
+    padding:4px 8px;
+  }
+  .edit-title-input:focus{ outline:none; }
   .ticket.watched .ticket-title{
     text-decoration:line-through;
     text-decoration-color:var(--rose-dim);
@@ -323,10 +340,6 @@
 
   <!-- ===================== TELA DE LOGIN / CADASTRO ===================== -->
   <div id="auth-screen" class="card">
-    <div id="name-field" class="field hidden">
-      <label>Seu nome</label>
-      <input id="input-name" type="text" placeholder="Como quer aparecer" />
-    </div>
     <div class="field">
       <label>E-mail</label>
       <input id="input-email" type="email" placeholder="voce@email.com" />
@@ -341,6 +354,17 @@
       <span id="switch-text">Ainda não tem conta?</span>
       <a id="switch-link">Criar conta</a>
     </div>
+  </div>
+
+  <!-- ===================== MODAL: ESCOLHER NOME (SÓ 1ª VEZ) ===================== -->
+  <div id="first-login-modal" class="card hidden">
+    <div class="subtitle" style="margin-bottom:14px;">Primeira vez por aqui! 🎬 Como você quer aparecer na lista?</div>
+    <div class="field">
+      <label>Seu nome</label>
+      <input id="input-first-name" type="text" placeholder="Ex: Iury" />
+    </div>
+    <div id="first-name-error" class="error-msg"></div>
+    <button id="btn-save-first-name" class="btn-primary">Continuar</button>
   </div>
 
   <!-- ===================== TELA DO APP ===================== -->
@@ -397,8 +421,6 @@
   // ---- elementos ----
   const authScreen = document.getElementById('auth-screen');
   const appScreen = document.getElementById('app-screen');
-  const nameField = document.getElementById('name-field');
-  const inputName = document.getElementById('input-name');
   const inputEmail = document.getElementById('input-email');
   const inputPassword = document.getElementById('input-password');
   const authError = document.getElementById('auth-error');
@@ -412,6 +434,10 @@
   const inputNewName = document.getElementById('input-new-name');
   const btnSaveName = document.getElementById('btn-save-name');
   const btnCancelName = document.getElementById('btn-cancel-name');
+  const firstLoginModal = document.getElementById('first-login-modal');
+  const inputFirstName = document.getElementById('input-first-name');
+  const firstNameError = document.getElementById('first-name-error');
+  const btnSaveFirstName = document.getElementById('btn-save-first-name');
   const inputMovie = document.getElementById('input-movie');
   const btnAdd = document.getElementById('btn-add');
   const pendingList = document.getElementById('pending-list');
@@ -424,7 +450,6 @@
 
   switchLink.addEventListener('click', () => {
     isSignUp = !isSignUp;
-    nameField.classList.toggle('hidden', !isSignUp);
     btnAuth.textContent = isSignUp ? 'Criar conta' : 'Entrar';
     switchText.textContent = isSignUp ? 'Já tem conta?' : 'Ainda não tem conta?';
     switchLink.textContent = isSignUp ? 'Entrar' : 'Criar conta';
@@ -442,19 +467,8 @@
     btnAuth.disabled = true;
     try {
       if (isSignUp) {
-        const displayName = inputName.value.trim();
-        if (!displayName) {
-          authError.textContent = 'Digite seu nome.';
-          btnAuth.disabled = false;
-          return;
-        }
-        const { error } = await sb.auth.signUp({
-          email, password,
-          options: { data: { display_name: displayName } }
-        });
+        const { error } = await sb.auth.signUp({ email, password });
         if (error) throw error;
-        authError.style.color = 'var(--gold)';
-        authError.textContent = 'Conta criada! Verifique seu e-mail se for pedido, ou já entre com Entrar.';
       } else {
         const { error } = await sb.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -479,29 +493,84 @@
   }
 
   // ---- alterna tela conforme login ----
+  let currentUserId = null;
+  let currentDisplayName = '';
+  let profilesMap = {};
+  let moviesChannel = null;
+  let profilesChannel = null;
+
   sb.auth.onAuthStateChange((_event, session) => {
     if (session) {
-      showApp(session);
+      handleSession(session);
     } else {
+      currentUserId = null;
       authScreen.classList.remove('hidden');
+      firstLoginModal.classList.add('hidden');
       appScreen.classList.add('hidden');
     }
   });
 
-  let currentDisplayName = '';
-  let realtimeChannel = null;
-
-  function showApp(session) {
+  async function handleSession(session) {
+    currentUserId = session.user.id;
     authScreen.classList.add('hidden');
+
+    await loadProfiles();
+    const myProfile = profilesMap[currentUserId];
+
+    if (myProfile) {
+      currentDisplayName = myProfile;
+      showApp();
+    } else {
+      // primeira vez desse usuário: pede o nome antes de entrar
+      appScreen.classList.add('hidden');
+      firstLoginModal.classList.remove('hidden');
+    }
+  }
+
+  btnSaveFirstName.addEventListener('click', async () => {
+    const name = inputFirstName.value.trim();
+    firstNameError.textContent = '';
+    if (!name) {
+      firstNameError.textContent = 'Digite um nome.';
+      return;
+    }
+    btnSaveFirstName.disabled = true;
+    const { error } = await sb.from('profiles').insert({ id: currentUserId, display_name: name });
+    btnSaveFirstName.disabled = false;
+    if (error) {
+      firstNameError.textContent = 'Erro ao salvar: ' + error.message;
+      return;
+    }
+    currentDisplayName = name;
+    profilesMap[currentUserId] = name;
+    firstLoginModal.classList.add('hidden');
+    showApp();
+  });
+
+  function showApp() {
     appScreen.classList.remove('hidden');
-    currentDisplayName = session.user.user_metadata?.display_name || session.user.email;
     userNameEl.textContent = currentDisplayName;
     loadMovies();
-    if (!realtimeChannel) {
-      realtimeChannel = sb.channel('movies-changes')
+    if (!moviesChannel) {
+      moviesChannel = sb.channel('movies-changes')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'movies' }, loadMovies)
         .subscribe();
     }
+    if (!profilesChannel) {
+      profilesChannel = sb.channel('profiles-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
+          await loadProfiles();
+          loadMovies(); // re-renderiza pra atualizar nomes já exibidos
+        })
+        .subscribe();
+    }
+  }
+
+  async function loadProfiles() {
+    const { data, error } = await sb.from('profiles').select('id, display_name');
+    if (error) { console.error(error); return; }
+    profilesMap = {};
+    data.forEach(p => { profilesMap[p.id] = p.display_name; });
   }
 
   // ---- editar nome de perfil ----
@@ -519,15 +588,19 @@
     const newName = inputNewName.value.trim();
     if (!newName) return;
     btnSaveName.disabled = true;
-    const { error } = await sb.auth.updateUser({ data: { display_name: newName } });
+    const { error } = await sb.from('profiles')
+      .update({ display_name: newName, updated_at: new Date().toISOString() })
+      .eq('id', currentUserId);
     btnSaveName.disabled = false;
     if (error) {
       alert('Erro ao salvar nome: ' + error.message);
       return;
     }
     currentDisplayName = newName;
+    profilesMap[currentUserId] = newName;
     userNameEl.textContent = newName;
     editNameBox.classList.add('hidden');
+    loadMovies(); // atualiza o nome em todos os filmes que essa pessoa já adicionou
   });
 
   // ---- adicionar filme ----
@@ -537,7 +610,7 @@
     btnAdd.disabled = true;
     const { error } = await sb.from('movies').insert({
       title,
-      added_by_name: currentDisplayName,
+      added_by: currentUserId,
       watched: false
     });
     btnAdd.disabled = false;
@@ -552,6 +625,45 @@
   inputMovie.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') addMovie();
   });
+
+  // ---- editar título do filme ----
+  async function saveMovieTitle(id, newTitle) {
+    const { error } = await sb.from('movies').update({ title: newTitle }).eq('id', id);
+    if (error) alert('Erro ao editar: ' + error.message);
+    loadMovies();
+  }
+
+  function makeTitleEditable(titleDiv, movie) {
+    titleDiv.addEventListener('click', () => {
+      if (titleDiv.querySelector('input')) return;
+      const original = movie.title;
+      titleDiv.textContent = '';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = original;
+      input.className = 'edit-title-input';
+      titleDiv.appendChild(input);
+      input.focus();
+      input.select();
+
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        const newVal = input.value.trim();
+        if (save && newVal && newVal !== original) {
+          saveMovieTitle(movie.id, newVal);
+        } else {
+          titleDiv.textContent = original;
+        }
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+        if (e.key === 'Escape') { done = true; titleDiv.textContent = original; input.removeEventListener('blur', finish); }
+      });
+    });
+  }
 
   // ---- marcar como assistido / desmarcar ----
   async function toggleWatched(id, currentlyWatched) {
@@ -585,15 +697,19 @@
       <button class="punch" title="Marcar como assistido">${movie.watched ? '✓' : ''}</button>
       <div class="stub-line"></div>
       <div class="ticket-body">
-        <div class="ticket-title"></div>
+        <div class="ticket-title" title="Clique pra editar"></div>
         <div class="ticket-meta"></div>
       </div>
       <button class="del-btn" title="Remover">✕</button>
     `;
-    div.querySelector('.ticket-title').textContent = movie.title;
+    const titleDiv = div.querySelector('.ticket-title');
+    titleDiv.textContent = movie.title;
+    makeTitleEditable(titleDiv, movie);
+
+    const addedByName = profilesMap[movie.added_by] || '—';
     const label = movie.watched ? 'assistido' : 'adicionado';
     div.querySelector('.ticket-meta').textContent =
-      `${movie.added_by_name || '—'} · ${label} em ${formatDate(dateRef)}`;
+      `${addedByName} · ${label} em ${formatDate(dateRef)}`;
     div.querySelector('.punch').addEventListener('click', () => toggleWatched(movie.id, movie.watched));
     div.querySelector('.del-btn').addEventListener('click', () => deleteMovie(movie.id));
     return div;
