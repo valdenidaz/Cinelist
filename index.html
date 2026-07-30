@@ -487,6 +487,50 @@
     border-left:1.5px dashed rgba(255,255,255,0.1);
   }
 
+  /* ---------- Avaliação por estrelas ---------- */
+  .rating-row{
+    margin-top:8px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+  }
+  .rating-line{
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .rating-label{
+    font-size:0.62rem;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--muted);
+    width:52px;
+    flex:none;
+  }
+  .stars-row{ display:flex; gap:1px; }
+  .star-wrap{
+    position:relative;
+    width:15px; height:15px;
+    font-size:15px;
+    line-height:15px;
+  }
+  .star-empty{
+    position:absolute; inset:0;
+    color:rgba(255,255,255,0.15);
+  }
+  .star-fill{
+    position:absolute; inset:0;
+    color:var(--gold);
+    overflow:hidden;
+    white-space:nowrap;
+  }
+  .stars-row.interactive .star-wrap{ cursor:pointer; }
+  .avg-number{
+    font-size:0.68rem;
+    color:var(--muted);
+    margin-left:2px;
+  }
+
   .hidden{ display:none !important; }
 
   @media (max-width:400px){
@@ -702,8 +746,10 @@
   let currentDisplayName = '';
   let profilesMap = {};
   let currentPendingTitles = [];
+  let ratingsData = {};
   let moviesChannel = null;
   let profilesChannel = null;
+  let ratingsChannel = null;
 
   sb.auth.onAuthStateChange((_event, session) => {
     if (session) {
@@ -770,6 +816,11 @@
         })
         .subscribe();
     }
+    if (!ratingsChannel) {
+      ratingsChannel = sb.channel('ratings-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ratings' }, loadMovies)
+        .subscribe();
+    }
   }
 
   async function loadProfiles() {
@@ -777,6 +828,61 @@
     if (error) { console.error(error); return; }
     profilesMap = {};
     data.forEach(p => { profilesMap[p.id] = p.display_name; });
+  }
+
+  async function loadRatings() {
+    const { data, error } = await sb.from('ratings').select('movie_id, user_id, stars');
+    if (error) { console.error(error); return; }
+    ratingsData = {};
+    data.forEach(r => {
+      if (!ratingsData[r.movie_id]) ratingsData[r.movie_id] = {};
+      ratingsData[r.movie_id][r.user_id] = parseFloat(r.stars);
+    });
+  }
+
+  async function rateMovie(movieId, stars) {
+    const { error } = await sb.from('ratings').upsert(
+      { movie_id: movieId, user_id: currentUserId, stars, updated_at: new Date().toISOString() },
+      { onConflict: 'movie_id,user_id' }
+    );
+    if (error) { alert('Erro ao avaliar: ' + error.message); return; }
+    loadMovies();
+  }
+
+  function buildStars(value, interactive, onSelect, continuous) {
+    const wrap = document.createElement('div');
+    wrap.className = 'stars-row' + (interactive ? ' interactive' : '');
+    for (let i = 1; i <= 5; i++) {
+      const starWrap = document.createElement('span');
+      starWrap.className = 'star-wrap';
+      const empty = document.createElement('span');
+      empty.className = 'star-empty';
+      empty.textContent = '★';
+      const fill = document.createElement('span');
+      fill.className = 'star-fill';
+      fill.textContent = '★';
+      let pct;
+      if (continuous) {
+        pct = Math.max(0, Math.min(100, (value - (i - 1)) * 100));
+      } else {
+        pct = 0;
+        if (value >= i) pct = 100;
+        else if (value >= i - 0.5) pct = 50;
+      }
+      fill.style.width = pct + '%';
+      starWrap.appendChild(empty);
+      starWrap.appendChild(fill);
+      if (interactive) {
+        starWrap.addEventListener('click', (e) => {
+          const rect = starWrap.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const newValue = (x < rect.width / 2) ? (i - 0.5) : i;
+          onSelect(newValue);
+        });
+      }
+      wrap.appendChild(starWrap);
+    }
+    return wrap;
   }
 
   // ---- editar nome de perfil ----
@@ -936,10 +1042,48 @@
       `${addedByName} · ${label} em ${formatDate(dateRef)}`;
     div.querySelector('.punch').addEventListener('click', () => toggleWatched(movie.id, movie.watched, movie.title));
     div.querySelector('.del-btn').addEventListener('click', () => deleteMovie(movie.id, movie.title));
+
+    if (movie.watched) {
+      const movieRatings = ratingsData[movie.id] || {};
+      const myRating = movieRatings[currentUserId] || 0;
+      const vals = Object.values(movieRatings);
+      const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+
+      const ratingRow = document.createElement('div');
+      ratingRow.className = 'rating-row';
+
+      const mineLine = document.createElement('div');
+      mineLine.className = 'rating-line';
+      const mineLabel = document.createElement('span');
+      mineLabel.className = 'rating-label';
+      mineLabel.textContent = 'sua nota';
+      const mineStars = buildStars(myRating, true, (val) => rateMovie(movie.id, val));
+      mineLine.appendChild(mineLabel);
+      mineLine.appendChild(mineStars);
+
+      const avgLine = document.createElement('div');
+      avgLine.className = 'rating-line';
+      const avgLabel = document.createElement('span');
+      avgLabel.className = 'rating-label';
+      avgLabel.textContent = 'média';
+      const avgStars = buildStars(avg, false, null, true);
+      const avgNum = document.createElement('span');
+      avgNum.className = 'avg-number';
+      avgNum.textContent = vals.length ? avg.toFixed(1) : '—';
+      avgLine.appendChild(avgLabel);
+      avgLine.appendChild(avgStars);
+      avgLine.appendChild(avgNum);
+
+      ratingRow.appendChild(mineLine);
+      ratingRow.appendChild(avgLine);
+      div.querySelector('.ticket-body').appendChild(ratingRow);
+    }
+
     return div;
   }
 
   async function loadMovies() {
+    await loadRatings();
     const { data, error } = await sb
       .from('movies')
       .select('*')
