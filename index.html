@@ -600,12 +600,12 @@
     width:52px;
     flex:none;
   }
-  .stars-row{ display:flex; gap:1px; }
+  .stars-row{ display:flex; gap:2px; }
   .star-wrap{
     position:relative;
-    width:15px; height:15px;
-    font-size:15px;
-    line-height:15px;
+    width:19px; height:19px;
+    font-size:19px;
+    line-height:19px;
   }
   .star-empty{
     position:absolute; inset:0;
@@ -618,11 +618,28 @@
     white-space:nowrap;
   }
   .stars-row.interactive .star-wrap{ cursor:pointer; }
+  .stars-row.stars-lg{ gap:4px; }
+  .stars-lg .star-wrap{
+    width:34px; height:34px;
+    font-size:34px;
+    line-height:34px;
+  }
   .avg-number{
     font-size:0.68rem;
     color:var(--muted);
     margin-left:2px;
   }
+  .rating-remove-link{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:0.68rem;
+    text-decoration:underline;
+    margin-left:6px;
+    padding:0;
+  }
+  .rating-remove-link:hover{ color:var(--danger); }
+  .rating-remove-link.hidden{ display:none; }
 
   .hidden{ display:none !important; }
 
@@ -749,6 +766,7 @@
             <div class="rating-line">
               <span class="rating-label">sua nota</span>
               <div id="detail-my-stars"></div>
+              <button id="detail-remove-rating" class="rating-remove-link hidden">remover</button>
             </div>
             <div class="rating-line">
               <span class="rating-label">média</span>
@@ -832,6 +850,7 @@
   const detailMyStarsEl = document.getElementById('detail-my-stars');
   const detailAvgStarsEl = document.getElementById('detail-avg-stars');
   const detailAvgNumEl = document.getElementById('detail-avg-num');
+  const detailRemoveRatingBtn = document.getElementById('detail-remove-rating');
   const commentsListEl = document.getElementById('comments-list');
   const inputComment = document.getElementById('input-comment');
   const btnAddComment = document.getElementById('btn-add-comment');
@@ -1013,9 +1032,16 @@
     loadMovies();
   }
 
-  function buildStars(value, interactive, onSelect, continuous) {
+  async function removeRating(movieId) {
+    const { error } = await sb.from('ratings').delete()
+      .eq('movie_id', movieId).eq('user_id', currentUserId);
+    if (error) { alert('Erro ao remover avaliação: ' + error.message); return; }
+    loadMovies();
+  }
+
+  function buildStars(value, interactive, onSelect, continuous, large) {
     const wrap = document.createElement('div');
-    wrap.className = 'stars-row' + (interactive ? ' interactive' : '');
+    wrap.className = 'stars-row' + (interactive ? ' interactive' : '') + (large ? ' stars-lg' : '');
     for (let i = 1; i <= 5; i++) {
       const starWrap = document.createElement('span');
       starWrap.className = 'star-wrap';
@@ -1228,6 +1254,13 @@
       const mineStars = buildStars(myRating, true, (val) => rateMovie(movie.id, val));
       mineLine.appendChild(mineLabel);
       mineLine.appendChild(mineStars);
+      if (myRating > 0) {
+        const removeBtn = document.createElement('button');
+        removeBtn.className = 'rating-remove-link';
+        removeBtn.textContent = 'remover';
+        removeBtn.addEventListener('click', () => removeRating(movie.id));
+        mineLine.appendChild(removeBtn);
+      }
 
       const avgLine = document.createElement('div');
       avgLine.className = 'rating-line';
@@ -1317,9 +1350,12 @@
       const myRating = movieRatings[currentUserId] || 0;
       const vals = Object.values(movieRatings);
       const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
-      detailMyStarsEl.appendChild(buildStars(myRating, true, (val) => rateMovie(movie.id, val)));
-      detailAvgStarsEl.appendChild(buildStars(avg, false, null, true));
+      detailMyStarsEl.appendChild(buildStars(myRating, true, (val) => rateMovie(movie.id, val), false, true));
+      detailAvgStarsEl.appendChild(buildStars(avg, false, null, true, true));
       detailAvgNumEl.textContent = vals.length ? avg.toFixed(1) : '—';
+
+      detailRemoveRatingBtn.classList.toggle('hidden', myRating <= 0);
+      detailRemoveRatingBtn.onclick = () => removeRating(movie.id);
     } else {
       detailRatingSection.classList.add('hidden');
       detailNotWatchedNote.classList.remove('hidden');
