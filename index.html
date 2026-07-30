@@ -85,12 +85,14 @@
 
   /* ---------- Cards / surfaces ---------- */
   .card{
-    background:var(--surface);
-    border:1px solid rgba(255,255,255,0.06);
+    background: rgba(31,27,46,0.62);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border:1px solid rgba(255,255,255,0.08);
     border-radius:14px;
     padding:22px;
     margin-top:18px;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
 
   /* ---------- Auth ---------- */
@@ -217,8 +219,10 @@
   .add-bar{
     position:fixed;
     left:0; right:0; bottom:0;
-    background:var(--surface);
-    border-top:1px solid rgba(255,255,255,0.08);
+    background: rgba(20,18,31,0.72);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border-top:1px solid rgba(255,255,255,0.1);
     box-shadow:0 -6px 20px rgba(0,0,0,0.45);
     z-index:40;
   }
@@ -263,7 +267,9 @@
     to{ opacity:1; }
   }
   .draw-box{
-    background:var(--surface);
+    background: rgba(31,27,46,0.78);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
     border:1px solid rgba(232,185,74,0.35);
     border-radius:16px;
     padding:28px 24px;
@@ -507,12 +513,14 @@
     display:flex;
     align-items:center;
     gap:14px;
-    background:var(--surface);
-    border:1px solid rgba(255,255,255,0.06);
+    background: rgba(31,27,46,0.62);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border:1px solid rgba(255,255,255,0.08);
     border-radius:12px;
     padding:14px 16px 14px 14px;
-    transition:opacity 0.3s ease;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.04);
+    transition:opacity 0.3s ease, background 0.2s ease, border-color 0.2s ease;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
   }
   .ticket.watched{ opacity:0.55; }
 
@@ -669,6 +677,48 @@
   }
   .admin-rating-line b{ color:var(--text); }
 
+  /* ---------- Top Filmes ---------- */
+  .top-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:9px 4px;
+    border-bottom:1px dashed rgba(255,255,255,0.08);
+    cursor:pointer;
+    border-radius:8px;
+    transition:background 0.15s ease;
+  }
+  .top-item:hover{ background:rgba(255,255,255,0.04); }
+  .top-rank{
+    font-family:'Bebas Neue', sans-serif;
+    color:var(--gold);
+    font-size:1.15rem;
+    width:26px;
+    flex:none;
+  }
+  .top-name{ flex:1; font-size:0.88rem; word-break:break-word; text-align:left; }
+  .top-item-unrated .top-name{ color:var(--muted); }
+  .top-missing{
+    font-size:0.7rem;
+    color:var(--muted);
+    font-style:italic;
+    flex:none;
+  }
+
+  /* ---------- Confirmar exclusão (2 cliques) ---------- */
+  .pending-delete{
+    background: rgba(217,105,95,0.16) !important;
+    border-color: rgba(217,105,95,0.5) !important;
+  }
+  .pending-delete .del-btn,
+  .pending-delete .comment-action-btn,
+  .pending-delete .history-del-btn,
+  .pending-delete .rating-remove-link{
+    color: var(--danger) !important;
+    font-weight:700;
+    opacity:1 !important;
+  }
+
   .hidden{ display:none !important; }
 
   @media (max-width:400px){
@@ -723,6 +773,7 @@
         <a id="btn-edit-name" class="edit-name-link" title="Mudar meu nome">editar nome</a>
       </div>
       <div class="header-actions">
+        <button class="icon-btn-plain" id="btn-top" title="Top filmes">🏆</button>
         <button class="icon-btn-plain" id="btn-history" title="Histórico">📜</button>
         <button class="logout" id="btn-logout">Sair</button>
       </div>
@@ -778,6 +829,16 @@
         <div id="history-list" class="history-list"></div>
         <div class="draw-actions">
           <button id="btn-history-close" class="btn-secondary">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="top-modal" class="draw-overlay hidden">
+      <div class="draw-box history-box">
+        <div class="draw-title">🏆 Top Filmes</div>
+        <div id="top-list" class="history-list"></div>
+        <div class="draw-actions">
+          <button id="btn-top-close" class="btn-secondary">Fechar</button>
         </div>
       </div>
     </div>
@@ -871,6 +932,10 @@
   const historyModal = document.getElementById('history-modal');
   const historyList = document.getElementById('history-list');
   const btnHistoryClose = document.getElementById('btn-history-close');
+  const btnTop = document.getElementById('btn-top');
+  const topModal = document.getElementById('top-modal');
+  const topList = document.getElementById('top-list');
+  const btnTopClose = document.getElementById('btn-top-close');
   const detailModal = document.getElementById('detail-modal');
   const detailTitleEl = document.getElementById('detail-title');
   const btnEditDetailTitle = document.getElementById('btn-edit-detail-title');
@@ -1073,7 +1138,6 @@
   }
 
   async function adminRemoveRating(movieId, userId) {
-    if (!confirm('Remover essa avaliação (como admin)?')) return;
     const { error } = await sb.from('ratings').delete()
       .eq('movie_id', movieId).eq('user_id', userId);
     if (error) { alert('Erro ao remover: ' + error.message); return; }
@@ -1145,6 +1209,29 @@
     editNameBox.classList.add('hidden');
     loadMovies(); // atualiza o nome em todos os filmes que essa pessoa já adicionou
   });
+
+  // ---- confirmar exclusão com 2 cliques (fica vermelho) ----
+  function armDeleteButton(rowEl, btnEl, onConfirm, confirmText) {
+    let armed = false;
+    let timer = null;
+    const original = btnEl.textContent;
+    btnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!armed) {
+        armed = true;
+        rowEl.classList.add('pending-delete');
+        btnEl.textContent = confirmText || 'confirmar?';
+        timer = setTimeout(() => {
+          armed = false;
+          rowEl.classList.remove('pending-delete');
+          btnEl.textContent = original;
+        }, 3000);
+      } else {
+        clearTimeout(timer);
+        onConfirm();
+      }
+    });
+  }
 
   // ---- histórico de ações ----
   async function logAction(action, movieId, movieTitle, oldValue = null, newValue = null) {
@@ -1240,7 +1327,6 @@
 
   // ---- excluir filme ----
   async function deleteMovie(id, title) {
-    if (!confirm('Remover esse filme da lista?')) return;
     await logAction('deleted', id, title);
     const { error } = await sb.from('movies').delete().eq('id', id);
     if (error) alert('Erro: ' + error.message);
@@ -1276,7 +1362,7 @@
     div.querySelector('.ticket-meta').textContent =
       `${addedByName} · ${label} em ${formatDate(dateRef)}`;
     div.querySelector('.punch').addEventListener('click', () => toggleWatched(movie.id, movie.watched, movie.title));
-    div.querySelector('.del-btn').addEventListener('click', () => deleteMovie(movie.id, movie.title));
+    armDeleteButton(div, div.querySelector('.del-btn'), () => deleteMovie(movie.id, movie.title), '✕ confirmar');
 
     if (movie.watched) {
       const movieRatings = ratingsData[movie.id] || {};
@@ -1412,7 +1498,7 @@
             const rm = document.createElement('button');
             rm.className = 'rating-remove-link';
             rm.textContent = 'remover (admin)';
-            rm.addEventListener('click', () => adminRemoveRating(movie.id, uid));
+            armDeleteButton(line, rm, () => adminRemoveRating(movie.id, uid), 'confirmar?');
             line.appendChild(rm);
             detailAdminRatings.appendChild(line);
           });
@@ -1554,7 +1640,7 @@
       const delBtn = document.createElement('button');
       delBtn.className = 'comment-action-btn';
       delBtn.textContent = 'excluir';
-      delBtn.addEventListener('click', () => deleteComment(comment.id));
+      armDeleteButton(div, delBtn, () => deleteComment(comment.id), 'confirmar?');
       actions.appendChild(delBtn);
     }
 
@@ -1604,7 +1690,6 @@
   }
 
   async function deleteComment(commentId) {
-    if (!confirm('Apagar esse comentário?')) return;
     const { error } = await sb.from('comments').delete().eq('id', commentId);
     if (error) alert('Erro: ' + error.message);
     await refreshComments();
@@ -1631,6 +1716,78 @@
   inputComment.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') btnAddComment.click();
   });
+
+  // ---- top filmes (mais bem avaliados) ----
+  btnTop.addEventListener('click', () => {
+    topModal.classList.remove('hidden');
+    renderTopList();
+  });
+  btnTopClose.addEventListener('click', () => topModal.classList.add('hidden'));
+
+  function renderTopList() {
+    const watchedMovies = allMoviesCache.filter(m => m.watched);
+    topList.innerHTML = '';
+
+    if (!watchedMovies.length) {
+      topList.innerHTML = '<div class="history-empty">Nenhum filme assistido ainda 🎬</div>';
+      return;
+    }
+
+    const withRating = [];
+    const withoutRating = [];
+    watchedMovies.forEach(m => {
+      const vals = Object.values(ratingsData[m.id] || {});
+      if (vals.length) {
+        withRating.push({ movie: m, avg: vals.reduce((a, b) => a + b, 0) / vals.length });
+      } else {
+        withoutRating.push(m);
+      }
+    });
+    withRating.sort((a, b) => b.avg - a.avg);
+
+    withRating.forEach((entry, idx) => {
+      const div = document.createElement('div');
+      div.className = 'top-item';
+      const rank = document.createElement('span');
+      rank.className = 'top-rank';
+      rank.textContent = '#' + (idx + 1);
+      const name = document.createElement('span');
+      name.className = 'top-name';
+      name.textContent = entry.movie.title;
+      const starsWrap = document.createElement('div');
+      starsWrap.appendChild(buildStars(entry.avg, false, null, true));
+      const num = document.createElement('span');
+      num.className = 'avg-number';
+      num.textContent = entry.avg.toFixed(1);
+      div.appendChild(rank);
+      div.appendChild(name);
+      div.appendChild(starsWrap);
+      div.appendChild(num);
+      div.addEventListener('click', () => {
+        topModal.classList.add('hidden');
+        openMovieDetail(entry.movie);
+      });
+      topList.appendChild(div);
+    });
+
+    withoutRating.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'top-item top-item-unrated';
+      const name = document.createElement('span');
+      name.className = 'top-name';
+      name.textContent = m.title;
+      const note = document.createElement('span');
+      note.className = 'top-missing';
+      note.textContent = 'falta avaliar';
+      div.appendChild(name);
+      div.appendChild(note);
+      div.addEventListener('click', () => {
+        topModal.classList.add('hidden');
+        openMovieDetail(m);
+      });
+      topList.appendChild(div);
+    });
+  }
 
   // ---- painel de histórico ----
   btnHistory.addEventListener('click', () => {
@@ -1662,7 +1819,6 @@
   }
 
   async function deleteHistoryEntry(entryId) {
-    if (!confirm('Apagar esse item do histórico?')) return;
     const { error } = await sb.from('activity_log').delete().eq('id', entryId);
     if (error) { alert('Erro ao apagar: ' + error.message); return; }
     loadHistory();
@@ -1698,7 +1854,7 @@
         const delBtn = document.createElement('button');
         delBtn.className = 'history-del-btn';
         delBtn.textContent = '✕ apagar';
-        delBtn.addEventListener('click', () => deleteHistoryEntry(entry.id));
+        armDeleteButton(div, delBtn, () => deleteHistoryEntry(entry.id), 'confirmar apagar?');
         div.appendChild(delBtn);
       }
       historyList.appendChild(div);
