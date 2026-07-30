@@ -342,6 +342,99 @@
     text-align:center;
     padding:10px 0;
   }
+
+  /* ---------- Tela de detalhes do filme ---------- */
+  .detail-box{ max-width:460px; text-align:left; }
+  .detail-header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:8px;
+  }
+  .detail-title{
+    font-family:'Bebas Neue', sans-serif;
+    font-size:1.5rem;
+    letter-spacing:1px;
+    color:var(--gold);
+    word-break:break-word;
+  }
+  .detail-section{ margin-top:6px; }
+
+  /* ---------- Comentários ---------- */
+  .comments-list{
+    max-height:38vh;
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding-right:4px;
+    margin-bottom:12px;
+  }
+  .comment-item{
+    border-bottom:1px dashed rgba(255,255,255,0.08);
+    padding-bottom:10px;
+  }
+  .comment-reply{
+    margin-left:20px;
+    border-left:2px solid rgba(255,255,255,0.08);
+    padding-left:10px;
+  }
+  .comment-head{
+    font-size:0.7rem;
+    color:var(--muted);
+    margin-bottom:3px;
+  }
+  .comment-body{
+    font-size:0.9rem;
+    color:var(--text);
+    word-break:break-word;
+    line-height:1.35;
+  }
+  .comment-actions{
+    display:flex;
+    gap:14px;
+    margin-top:6px;
+  }
+  .comment-action-btn{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:0.75rem;
+    padding:0;
+  }
+  .comment-action-btn:hover{ color:var(--text); }
+  .comment-action-btn.liked{ color:var(--gold); }
+  .comment-add-row{
+    display:flex;
+    gap:8px;
+  }
+  .comment-add-row input, .comment-reply-input-row input{
+    flex:1;
+    padding:9px 11px;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.12);
+    background:var(--surface-2);
+    color:var(--text);
+    font-size:0.88rem;
+    font-family:inherit;
+  }
+  .comment-add-row input:focus, .comment-reply-input-row input:focus{ outline:none; border-color:var(--gold-dim); }
+  .comment-add-row button, .comment-reply-input-row button{
+    border:none;
+    border-radius:8px;
+    background:var(--gold);
+    color:#241c0a;
+    font-weight:700;
+    font-size:0.85rem;
+    padding:0 14px;
+  }
+  .comment-add-row button:hover, .comment-reply-input-row button:hover{ background:#f0c563; }
+  .comment-reply-input-row{
+    display:flex;
+    gap:8px;
+    margin:8px 0 4px 20px;
+  }
   .logout{
     background:none;
     border:1px solid rgba(255,255,255,0.15);
@@ -643,6 +736,43 @@
         </div>
       </div>
     </div>
+
+    <div id="detail-modal" class="draw-overlay hidden">
+      <div class="draw-box detail-box">
+        <div class="detail-header">
+          <div id="detail-title" class="detail-title"></div>
+          <button class="icon-btn-plain" id="btn-edit-detail-title" title="Editar nome">✎</button>
+        </div>
+
+        <div id="detail-rating-section" class="detail-section hidden">
+          <div class="rating-row">
+            <div class="rating-line">
+              <span class="rating-label">sua nota</span>
+              <div id="detail-my-stars"></div>
+            </div>
+            <div class="rating-line">
+              <span class="rating-label">média</span>
+              <div id="detail-avg-stars"></div>
+              <span id="detail-avg-num" class="avg-number"></span>
+            </div>
+          </div>
+        </div>
+        <div id="detail-not-watched-note" class="draw-empty hidden">Marque como assistido pra poder avaliar ⭐</div>
+
+        <div class="detail-section">
+          <div class="section-label" style="margin:14px 0 8px 2px;">💬 comentários</div>
+          <div id="comments-list" class="comments-list"></div>
+          <div class="comment-add-row">
+            <input id="input-comment" type="text" placeholder="Escreva um comentário..." />
+            <button id="btn-add-comment">Enviar</button>
+          </div>
+        </div>
+
+        <div class="draw-actions" style="margin-top:16px;">
+          <button id="btn-detail-close" class="btn-secondary">Fechar</button>
+        </div>
+      </div>
+    </div>
   </div>
 
 </div>
@@ -694,6 +824,18 @@
   const historyModal = document.getElementById('history-modal');
   const historyList = document.getElementById('history-list');
   const btnHistoryClose = document.getElementById('btn-history-close');
+  const detailModal = document.getElementById('detail-modal');
+  const detailTitleEl = document.getElementById('detail-title');
+  const btnEditDetailTitle = document.getElementById('btn-edit-detail-title');
+  const detailRatingSection = document.getElementById('detail-rating-section');
+  const detailNotWatchedNote = document.getElementById('detail-not-watched-note');
+  const detailMyStarsEl = document.getElementById('detail-my-stars');
+  const detailAvgStarsEl = document.getElementById('detail-avg-stars');
+  const detailAvgNumEl = document.getElementById('detail-avg-num');
+  const commentsListEl = document.getElementById('comments-list');
+  const inputComment = document.getElementById('input-comment');
+  const btnAddComment = document.getElementById('btn-add-comment');
+  const btnDetailClose = document.getElementById('btn-detail-close');
 
   let isSignUp = false;
 
@@ -750,6 +892,14 @@
   let moviesChannel = null;
   let profilesChannel = null;
   let ratingsChannel = null;
+  let commentsChannel = null;
+  let likesChannel = null;
+  let allMoviesCache = [];
+  let currentDetailMovieId = null;
+  let detailComments = [];
+  let detailLikes = [];
+  let replyingToId = null;
+  let editingCommentId = null;
 
   sb.auth.onAuthStateChange((_event, session) => {
     if (session) {
@@ -819,6 +969,20 @@
     if (!ratingsChannel) {
       ratingsChannel = sb.channel('ratings-changes')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'ratings' }, loadMovies)
+        .subscribe();
+    }
+    if (!commentsChannel) {
+      commentsChannel = sb.channel('comments-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, () => {
+          if (currentDetailMovieId && !detailModal.classList.contains('hidden')) refreshComments();
+        })
+        .subscribe();
+    }
+    if (!likesChannel) {
+      likesChannel = sb.channel('likes-changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'comment_likes' }, () => {
+          if (currentDetailMovieId && !detailModal.classList.contains('hidden')) refreshComments();
+        })
         .subscribe();
     }
   }
@@ -960,37 +1124,40 @@
     loadMovies();
   }
 
-  function makeTitleEditable(titleDiv, movie) {
-    titleDiv.addEventListener('click', () => {
-      if (titleDiv.querySelector('input')) return;
-      const original = movie.title;
-      titleDiv.textContent = '';
-      const input = document.createElement('input');
-      input.type = 'text';
-      input.value = original;
-      input.className = 'edit-title-input';
-      titleDiv.appendChild(input);
-      input.focus();
-      input.select();
+  function startEditingDetailTitle(movie) {
+    if (detailTitleEl.querySelector('input')) return;
+    const original = movie.title;
+    detailTitleEl.textContent = '';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.value = original;
+    input.className = 'edit-title-input';
+    detailTitleEl.appendChild(input);
+    input.focus();
+    input.select();
 
-      let done = false;
-      const finish = (save) => {
-        if (done) return;
-        done = true;
-        const newVal = input.value.trim();
-        if (save && newVal && newVal !== original) {
-          saveMovieTitle(movie.id, original, newVal);
-        } else {
-          titleDiv.textContent = original;
-        }
-      };
-      input.addEventListener('blur', () => finish(true));
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-        if (e.key === 'Escape') { done = true; titleDiv.textContent = original; input.removeEventListener('blur', finish); }
-      });
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const newVal = input.value.trim();
+      if (save && newVal && newVal !== original) {
+        saveMovieTitle(movie.id, original, newVal);
+      } else {
+        detailTitleEl.textContent = original;
+      }
+    };
+    input.addEventListener('blur', () => finish(true));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      if (e.key === 'Escape') { done = true; detailTitleEl.textContent = original; }
     });
   }
+
+  btnEditDetailTitle.addEventListener('click', () => {
+    const movie = allMoviesCache.find(m => m.id === currentDetailMovieId);
+    if (movie) startEditingDetailTitle(movie);
+  });
 
   // ---- marcar como assistido / desmarcar ----
   async function toggleWatched(id, currentlyWatched, title) {
@@ -1027,14 +1194,15 @@
       <button class="punch" title="Marcar como assistido">${movie.watched ? '✓' : ''}</button>
       <div class="stub-line"></div>
       <div class="ticket-body">
-        <div class="ticket-title" title="Clique pra editar"></div>
+        <div class="ticket-title" title="Clique pra ver detalhes"></div>
         <div class="ticket-meta"></div>
       </div>
       <button class="del-btn" title="Remover">✕</button>
     `;
     const titleDiv = div.querySelector('.ticket-title');
     titleDiv.textContent = movie.title;
-    makeTitleEditable(titleDiv, movie);
+    titleDiv.title = 'Clique pra ver detalhes';
+    titleDiv.addEventListener('click', () => openMovieDetail(movie));
 
     const addedByName = profilesMap[movie.added_by] || '—';
     const label = movie.watched ? 'assistido' : 'adicionado';
@@ -1095,6 +1263,7 @@
       return;
     }
 
+    allMoviesCache = data;
     pendingList.innerHTML = '';
     watchedList.innerHTML = '';
 
@@ -1110,7 +1279,253 @@
     emptyHint.classList.toggle('hidden', data.length !== 0);
 
     currentPendingTitles = pending.map(m => m.title);
+
+    if (currentDetailMovieId && !detailModal.classList.contains('hidden')) {
+      const openMovie = allMoviesCache.find(mv => mv.id === currentDetailMovieId);
+      if (openMovie) {
+        renderDetailModal(openMovie);
+      } else {
+        detailModal.classList.add('hidden');
+        currentDetailMovieId = null;
+      }
+    }
   }
+
+  // ---- tela de detalhes do filme ----
+  function openMovieDetail(movie) {
+    currentDetailMovieId = movie.id;
+    replyingToId = null;
+    editingCommentId = null;
+    detailModal.classList.remove('hidden');
+    renderDetailModal(movie);
+    refreshComments();
+  }
+
+  function renderDetailModal(movie) {
+    if (!detailTitleEl.querySelector('input')) {
+      detailTitleEl.textContent = movie.title;
+    }
+
+    detailMyStarsEl.innerHTML = '';
+    detailAvgStarsEl.innerHTML = '';
+    detailAvgNumEl.textContent = '';
+
+    if (movie.watched) {
+      detailRatingSection.classList.remove('hidden');
+      detailNotWatchedNote.classList.add('hidden');
+      const movieRatings = ratingsData[movie.id] || {};
+      const myRating = movieRatings[currentUserId] || 0;
+      const vals = Object.values(movieRatings);
+      const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
+      detailMyStarsEl.appendChild(buildStars(myRating, true, (val) => rateMovie(movie.id, val)));
+      detailAvgStarsEl.appendChild(buildStars(avg, false, null, true));
+      detailAvgNumEl.textContent = vals.length ? avg.toFixed(1) : '—';
+    } else {
+      detailRatingSection.classList.add('hidden');
+      detailNotWatchedNote.classList.remove('hidden');
+    }
+  }
+
+  btnDetailClose.addEventListener('click', () => {
+    detailModal.classList.add('hidden');
+    currentDetailMovieId = null;
+    replyingToId = null;
+    editingCommentId = null;
+  });
+
+  // ---- comentários ----
+  async function refreshComments() {
+    if (!currentDetailMovieId) return;
+    const { data: comments, error: e1 } = await sb.from('comments')
+      .select('*')
+      .eq('movie_id', currentDetailMovieId)
+      .order('created_at', { ascending: true });
+    if (e1) { console.error(e1); return; }
+    detailComments = comments || [];
+
+    let likes = [];
+    const ids = detailComments.map(c => c.id);
+    if (ids.length) {
+      const { data: likesData, error: e2 } = await sb.from('comment_likes')
+        .select('comment_id, user_id')
+        .in('comment_id', ids);
+      if (!e2) likes = likesData;
+    }
+    detailLikes = likes;
+    renderComments();
+  }
+
+  function renderComments() {
+    commentsListEl.innerHTML = '';
+    const top = detailComments.filter(c => !c.parent_comment_id);
+    if (!top.length) {
+      const empty = document.createElement('div');
+      empty.className = 'history-empty';
+      empty.textContent = 'Nenhum comentário ainda.';
+      commentsListEl.appendChild(empty);
+      return;
+    }
+    top.forEach(c => {
+      commentsListEl.appendChild(buildCommentEl(c, false));
+      const replies = detailComments.filter(r => r.parent_comment_id === c.id);
+      replies.forEach(r => commentsListEl.appendChild(buildCommentEl(r, true)));
+      if (replyingToId === c.id) {
+        commentsListEl.appendChild(buildReplyInput(c.id));
+      }
+    });
+  }
+
+  function buildCommentEl(comment, isReply) {
+    const div = document.createElement('div');
+    div.className = 'comment-item' + (isReply ? ' comment-reply' : '');
+
+    const head = document.createElement('div');
+    head.className = 'comment-head';
+    const name = profilesMap[comment.author_id] || '—';
+    head.textContent = `${name} · ${formatDateTime(comment.created_at)}`;
+    div.appendChild(head);
+
+    const body = document.createElement('div');
+    body.className = 'comment-body';
+
+    if (editingCommentId === comment.id) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = comment.content;
+      input.className = 'edit-title-input';
+      body.appendChild(input);
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+      let done = false;
+      const finish = (save) => {
+        if (done) return;
+        done = true;
+        const val = input.value.trim();
+        editingCommentId = null;
+        if (save && val && val !== comment.content) {
+          editComment(comment.id, val);
+        } else {
+          renderComments();
+        }
+      };
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+        if (e.key === 'Escape') { done = true; editingCommentId = null; renderComments(); }
+      });
+    } else {
+      body.textContent = comment.content;
+    }
+    div.appendChild(body);
+
+    const actions = document.createElement('div');
+    actions.className = 'comment-actions';
+
+    const likeCount = detailLikes.filter(l => l.comment_id === comment.id).length;
+    const iLiked = detailLikes.some(l => l.comment_id === comment.id && l.user_id === currentUserId);
+    const likeBtn = document.createElement('button');
+    likeBtn.className = 'comment-action-btn' + (iLiked ? ' liked' : '');
+    likeBtn.textContent = (iLiked ? '♥' : '♡') + (likeCount > 0 ? ' ' + likeCount : '');
+    likeBtn.addEventListener('click', () => toggleLike(comment.id, iLiked));
+    actions.appendChild(likeBtn);
+
+    if (!isReply) {
+      const replyBtn = document.createElement('button');
+      replyBtn.className = 'comment-action-btn';
+      replyBtn.textContent = 'responder';
+      replyBtn.addEventListener('click', () => {
+        replyingToId = (replyingToId === comment.id) ? null : comment.id;
+        renderComments();
+      });
+      actions.appendChild(replyBtn);
+    }
+
+    if (comment.author_id === currentUserId) {
+      const editBtn = document.createElement('button');
+      editBtn.className = 'comment-action-btn';
+      editBtn.textContent = 'editar';
+      editBtn.addEventListener('click', () => { editingCommentId = comment.id; renderComments(); });
+      actions.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'comment-action-btn';
+      delBtn.textContent = 'excluir';
+      delBtn.addEventListener('click', () => deleteComment(comment.id));
+      actions.appendChild(delBtn);
+    }
+
+    div.appendChild(actions);
+    return div;
+  }
+
+  function buildReplyInput(parentId) {
+    const row = document.createElement('div');
+    row.className = 'comment-reply-input-row';
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Escreva uma resposta...';
+    const btn = document.createElement('button');
+    btn.textContent = 'Enviar';
+    const send = async () => {
+      const val = input.value.trim();
+      if (!val) return;
+      await addComment(currentDetailMovieId, val, parentId);
+    };
+    btn.addEventListener('click', send);
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); });
+    setTimeout(() => input.focus(), 0);
+    row.appendChild(input);
+    row.appendChild(btn);
+    return row;
+  }
+
+  async function addComment(movieId, content, parentId) {
+    const { error } = await sb.from('comments').insert({
+      movie_id: movieId,
+      parent_comment_id: parentId || null,
+      author_id: currentUserId,
+      content
+    });
+    if (error) { alert('Erro ao comentar: ' + error.message); return; }
+    replyingToId = null;
+    await refreshComments();
+  }
+
+  async function editComment(commentId, newContent) {
+    const { error } = await sb.from('comments')
+      .update({ content: newContent, updated_at: new Date().toISOString() })
+      .eq('id', commentId);
+    if (error) alert('Erro ao editar comentário: ' + error.message);
+    await refreshComments();
+  }
+
+  async function deleteComment(commentId) {
+    if (!confirm('Apagar esse comentário?')) return;
+    const { error } = await sb.from('comments').delete().eq('id', commentId);
+    if (error) alert('Erro: ' + error.message);
+    await refreshComments();
+  }
+
+  async function toggleLike(commentId, currentlyLiked) {
+    if (currentlyLiked) {
+      const { error } = await sb.from('comment_likes').delete()
+        .eq('comment_id', commentId).eq('user_id', currentUserId);
+      if (error) alert('Erro: ' + error.message);
+    } else {
+      const { error } = await sb.from('comment_likes').insert({ comment_id: commentId, user_id: currentUserId });
+      if (error) alert('Erro: ' + error.message);
+    }
+    await refreshComments();
+  }
+
+  btnAddComment.addEventListener('click', async () => {
+    const val = inputComment.value.trim();
+    if (!val || !currentDetailMovieId) return;
+    inputComment.value = '';
+    await addComment(currentDetailMovieId, val, null);
+  });
+  inputComment.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') btnAddComment.click();
+  });
 
   // ---- painel de histórico ----
   btnHistory.addEventListener('click', () => {
