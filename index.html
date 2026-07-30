@@ -342,6 +342,16 @@
     text-align:center;
     padding:10px 0;
   }
+  .history-del-btn{
+    background:none;
+    border:none;
+    color:var(--muted);
+    font-size:0.68rem;
+    padding:0;
+    margin-top:4px;
+    opacity:0.6;
+  }
+  .history-del-btn:hover{ opacity:1; color:var(--danger); }
 
   /* ---------- Tela de detalhes do filme ---------- */
   .detail-box{ max-width:460px; text-align:left; }
@@ -641,6 +651,24 @@
   .rating-remove-link:hover{ color:var(--danger); }
   .rating-remove-link.hidden{ display:none; }
 
+  .admin-ratings{
+    margin-top:10px;
+    padding-top:8px;
+    border-top:1px dashed rgba(255,255,255,0.08);
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+  }
+  .admin-ratings.hidden{ display:none; }
+  .admin-rating-line{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:0.75rem;
+    color:var(--muted);
+  }
+  .admin-rating-line b{ color:var(--text); }
+
   .hidden{ display:none !important; }
 
   @media (max-width:400px){
@@ -774,6 +802,7 @@
               <span id="detail-avg-num" class="avg-number"></span>
             </div>
           </div>
+          <div id="detail-admin-ratings" class="admin-ratings hidden"></div>
         </div>
         <div id="detail-not-watched-note" class="draw-empty hidden">Marque como assistido pra poder avaliar ⭐</div>
 
@@ -851,6 +880,7 @@
   const detailAvgStarsEl = document.getElementById('detail-avg-stars');
   const detailAvgNumEl = document.getElementById('detail-avg-num');
   const detailRemoveRatingBtn = document.getElementById('detail-remove-rating');
+  const detailAdminRatings = document.getElementById('detail-admin-ratings');
   const commentsListEl = document.getElementById('comments-list');
   const inputComment = document.getElementById('input-comment');
   const btnAddComment = document.getElementById('btn-add-comment');
@@ -905,6 +935,7 @@
   // ---- alterna tela conforme login ----
   let currentUserId = null;
   let currentDisplayName = '';
+  let isAdmin = false;
   let profilesMap = {};
   let currentPendingTitles = [];
   let ratingsData = {};
@@ -1007,10 +1038,12 @@
   }
 
   async function loadProfiles() {
-    const { data, error } = await sb.from('profiles').select('id, display_name');
+    const { data, error } = await sb.from('profiles').select('id, display_name, is_admin');
     if (error) { console.error(error); return; }
     profilesMap = {};
     data.forEach(p => { profilesMap[p.id] = p.display_name; });
+    const mine = data.find(p => p.id === currentUserId);
+    isAdmin = mine ? !!mine.is_admin : false;
   }
 
   async function loadRatings() {
@@ -1036,6 +1069,14 @@
     const { error } = await sb.from('ratings').delete()
       .eq('movie_id', movieId).eq('user_id', currentUserId);
     if (error) { alert('Erro ao remover avaliação: ' + error.message); return; }
+    loadMovies();
+  }
+
+  async function adminRemoveRating(movieId, userId) {
+    if (!confirm('Remover essa avaliação (como admin)?')) return;
+    const { error } = await sb.from('ratings').delete()
+      .eq('movie_id', movieId).eq('user_id', userId);
+    if (error) { alert('Erro ao remover: ' + error.message); return; }
     loadMovies();
   }
 
@@ -1356,6 +1397,32 @@
 
       detailRemoveRatingBtn.classList.toggle('hidden', myRating <= 0);
       detailRemoveRatingBtn.onclick = () => removeRating(movie.id);
+
+      detailAdminRatings.innerHTML = '';
+      if (isAdmin) {
+        const others = Object.entries(movieRatings).filter(([uid]) => uid !== currentUserId);
+        if (others.length) {
+          others.forEach(([uid, stars]) => {
+            const line = document.createElement('div');
+            line.className = 'admin-rating-line';
+            const b = document.createElement('b');
+            b.textContent = profilesMap[uid] || '—';
+            line.appendChild(b);
+            line.appendChild(document.createTextNode(': ' + stars.toFixed(1) + '★'));
+            const rm = document.createElement('button');
+            rm.className = 'rating-remove-link';
+            rm.textContent = 'remover (admin)';
+            rm.addEventListener('click', () => adminRemoveRating(movie.id, uid));
+            line.appendChild(rm);
+            detailAdminRatings.appendChild(line);
+          });
+          detailAdminRatings.classList.remove('hidden');
+        } else {
+          detailAdminRatings.classList.add('hidden');
+        }
+      } else {
+        detailAdminRatings.classList.add('hidden');
+      }
     } else {
       detailRatingSection.classList.add('hidden');
       detailNotWatchedNote.classList.remove('hidden');
@@ -1481,7 +1548,9 @@
       editBtn.textContent = 'editar';
       editBtn.addEventListener('click', () => { editingCommentId = comment.id; renderComments(); });
       actions.appendChild(editBtn);
+    }
 
+    if (comment.author_id === currentUserId || isAdmin) {
       const delBtn = document.createElement('button');
       delBtn.className = 'comment-action-btn';
       delBtn.textContent = 'excluir';
@@ -1592,6 +1661,13 @@
     }
   }
 
+  async function deleteHistoryEntry(entryId) {
+    if (!confirm('Apagar esse item do histórico?')) return;
+    const { error } = await sb.from('activity_log').delete().eq('id', entryId);
+    if (error) { alert('Erro ao apagar: ' + error.message); return; }
+    loadHistory();
+  }
+
   async function loadHistory() {
     historyList.innerHTML = '<div class="history-empty">Carregando...</div>';
     const { data, error } = await sb.from('activity_log')
@@ -1618,6 +1694,13 @@
       timeSpan.textContent = formatDateTime(entry.created_at);
       div.appendChild(msgSpan);
       div.appendChild(timeSpan);
+      if (isAdmin) {
+        const delBtn = document.createElement('button');
+        delBtn.className = 'history-del-btn';
+        delBtn.textContent = '✕ apagar';
+        delBtn.addEventListener('click', () => deleteHistoryEntry(entry.id));
+        div.appendChild(delBtn);
+      }
       historyList.appendChild(div);
     });
   }
