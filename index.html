@@ -752,6 +752,38 @@
       <span id="switch-text">Ainda não tem conta?</span>
       <a id="switch-link">Criar conta</a>
     </div>
+    <div class="switch-mode" style="margin-top:6px;">
+      <a id="link-forgot-password">Esqueci minha senha</a>
+    </div>
+  </div>
+
+  <!-- ===================== TELA DE ESQUECI A SENHA ===================== -->
+  <div id="forgot-screen" class="card hidden">
+    <div id="forgot-step-email">
+      <div class="subtitle" style="margin-bottom:14px;">Vamos te enviar um código de verificação por e-mail.</div>
+      <div class="field">
+        <label>E-mail</label>
+        <input id="input-forgot-email" type="email" placeholder="voce@email.com" />
+      </div>
+      <div id="forgot-error" class="error-msg"></div>
+      <button id="btn-send-code" class="btn-primary">Enviar código</button>
+      <div class="switch-mode"><a id="link-back-to-login-1">Voltar pro login</a></div>
+    </div>
+
+    <div id="forgot-step-reset" class="hidden">
+      <div class="subtitle" style="margin-bottom:14px;">Digite o código que chegou no seu e-mail e escolha uma nova senha.</div>
+      <div class="field">
+        <label>Código</label>
+        <input id="input-forgot-code" type="text" inputmode="numeric" placeholder="000000" />
+      </div>
+      <div class="field">
+        <label>Nova senha</label>
+        <input id="input-forgot-newpass" type="password" placeholder="••••••••" />
+      </div>
+      <div id="forgot-reset-error" class="error-msg"></div>
+      <button id="btn-confirm-reset" class="btn-primary">Trocar senha</button>
+      <div class="switch-mode"><a id="link-back-to-login-2">Voltar pro login</a></div>
+    </div>
   </div>
 
   <!-- ===================== MODAL: ESCOLHER NOME (SÓ 1ª VEZ) ===================== -->
@@ -904,6 +936,19 @@
   const btnAuth = document.getElementById('btn-auth');
   const switchText = document.getElementById('switch-text');
   const switchLink = document.getElementById('switch-link');
+  const linkForgotPassword = document.getElementById('link-forgot-password');
+  const forgotScreen = document.getElementById('forgot-screen');
+  const forgotStepEmail = document.getElementById('forgot-step-email');
+  const forgotStepReset = document.getElementById('forgot-step-reset');
+  const inputForgotEmail = document.getElementById('input-forgot-email');
+  const forgotError = document.getElementById('forgot-error');
+  const btnSendCode = document.getElementById('btn-send-code');
+  const inputForgotCode = document.getElementById('input-forgot-code');
+  const inputForgotNewpass = document.getElementById('input-forgot-newpass');
+  const forgotResetError = document.getElementById('forgot-reset-error');
+  const btnConfirmReset = document.getElementById('btn-confirm-reset');
+  const linkBackToLogin1 = document.getElementById('link-back-to-login-1');
+  const linkBackToLogin2 = document.getElementById('link-back-to-login-2');
   const userNameEl = document.getElementById('user-name');
   const btnLogout = document.getElementById('btn-logout');
   const btnEditName = document.getElementById('btn-edit-name');
@@ -989,6 +1034,80 @@
     await sb.auth.signOut();
   });
 
+  // ---- esqueci a senha ----
+  let forgotEmailForReset = '';
+
+  linkForgotPassword.addEventListener('click', () => {
+    authScreen.classList.add('hidden');
+    forgotScreen.classList.remove('hidden');
+    forgotStepEmail.classList.remove('hidden');
+    forgotStepReset.classList.add('hidden');
+    forgotError.textContent = '';
+    forgotResetError.textContent = '';
+    inputForgotEmail.value = '';
+    inputForgotCode.value = '';
+    inputForgotNewpass.value = '';
+  });
+
+  function backToLogin() {
+    forgotScreen.classList.add('hidden');
+    authScreen.classList.remove('hidden');
+  }
+  linkBackToLogin1.addEventListener('click', backToLogin);
+  linkBackToLogin2.addEventListener('click', backToLogin);
+
+  btnSendCode.addEventListener('click', async () => {
+    const email = inputForgotEmail.value.trim();
+    forgotError.textContent = '';
+    if (!email) {
+      forgotError.textContent = 'Digite seu e-mail.';
+      return;
+    }
+    btnSendCode.disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    btnSendCode.disabled = false;
+    if (error) {
+      forgotError.textContent = traduzErro(error.message);
+      return;
+    }
+    forgotEmailForReset = email;
+    forgotStepEmail.classList.add('hidden');
+    forgotStepReset.classList.remove('hidden');
+  });
+
+  btnConfirmReset.addEventListener('click', async () => {
+    const code = inputForgotCode.value.trim();
+    const newPass = inputForgotNewpass.value;
+    forgotResetError.textContent = '';
+    if (!code || !newPass) {
+      forgotResetError.textContent = 'Preencha o código e a nova senha.';
+      return;
+    }
+    if (newPass.length < 6) {
+      forgotResetError.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
+      return;
+    }
+    btnConfirmReset.disabled = true;
+    const { error: verifyError } = await sb.auth.verifyOtp({
+      email: forgotEmailForReset,
+      token: code,
+      type: 'recovery'
+    });
+    if (verifyError) {
+      btnConfirmReset.disabled = false;
+      forgotResetError.textContent = 'Código inválido ou expirado. Confira e tente de novo.';
+      return;
+    }
+    const { error: updateError } = await sb.auth.updateUser({ password: newPass });
+    btnConfirmReset.disabled = false;
+    if (updateError) {
+      forgotResetError.textContent = 'Erro ao trocar a senha: ' + updateError.message;
+      return;
+    }
+    forgotScreen.classList.add('hidden');
+    // a sessão já foi criada pelo código confirmado — o site entra sozinho
+  });
+
   function traduzErro(msg) {
     if (!msg) return 'Algo deu errado, tenta de novo.';
     if (msg.includes('Invalid login credentials')) return 'E-mail ou senha incorretos.';
@@ -1022,6 +1141,7 @@
     } else {
       currentUserId = null;
       authScreen.classList.remove('hidden');
+      forgotScreen.classList.add('hidden');
       firstLoginModal.classList.add('hidden');
       appScreen.classList.add('hidden');
     }
