@@ -261,6 +261,7 @@
     width:100%;padding:13px;border:1px solid rgba(255,93,71,.45);border-radius:12px;
     background:none;color:var(--red);font-weight:700;font-size:.95rem;
   }
+  .btn-danger-outline:disabled{opacity:.55;cursor:default;}
   .switch-mode{text-align:center;margin-top:16px;font-size:.9rem;color:var(--muted);}
   .switch-mode a{color:var(--accent);cursor:pointer;font-weight:700;text-decoration:none;padding:8px 4px;display:inline-block;}
   .error-msg{color:var(--red);font-size:.87rem;min-height:1.2em;margin-bottom:8px;line-height:1.4;}
@@ -1189,6 +1190,9 @@
   let profilesMap = {}, profilesList = [];
   let ratingsData = {}, commentCounts = {};
   let allMoviesCache = [], pendingMovies = [];
+  // filmes sendo excluídos (ou já excluídos aqui): somem da tela na hora
+  // e um recarregamento que começou antes da exclusão não traz eles de volta
+  const deletingMovieIds = new Set();
   let currentDetailMovieId = null, detailComments = [], detailLikes = [];
   let replyingToId = null, editingCommentId = null;
   let moviesChannel = null, profilesChannel = null, ratingsChannel = null;
@@ -3112,13 +3116,50 @@
     }
   }
 
+  // Excluir é otimista, igual adicionar/editar: confirmou o segundo
+  // toque, o detalhe fecha na hora e o filme some da lista na hora —
+  // a rede (registrar no histórico + apagar no banco) acontece em
+  // segundo plano, sem segurar a tela. Antes a folha ficava aberta e
+  // parada esperando as duas idas ao servidor, o que parecia travamento.
+  // Se der erro, o filme volta pra lista e a pessoa é avisada.
   async function deleteMovie(id, title) {
-    if (!requireLogin()) return;
-    await logAction('deleted', id, title);
-    const { error } = await sb.from('movies').delete().eq('id', id);
-    if (error) { showToast('Erro: ' + error.message); return; }
+    if (!requireLogin()) {
+      btnDeleteMovie.disabled = false;
+      btnDeleteMovie.textContent = 'Excluir filme da lista';
+      return;
+    }
+    if (deletingMovieIds.has(id)) return; // toque duplo não exclui duas vezes
+    deletingMovieIds.add(id);
+    const index = allMoviesCache.findIndex(m => m.id === id);
+    const removed = index >= 0 ? allMoviesCache[index] : null;
+    if (index >= 0) allMoviesCache.splice(index, 1);
     if (currentDetailMovieId === id) closeDetail();
-    loadMovies();
+    renderLists();
+    if (currentTab === 'ranking') renderTopList();
+    if (currentTab === 'perfil') renderProfile();
+    showToast('Excluindo “' + title + '”…');
+    // o histórico é registrado antes de apagar, pra exclusão ficar
+    // registrada mesmo depois que o filme sai do banco
+    let error = null;
+    try {
+      await logAction('deleted', id, title);
+      ({ error } = await sb.from('movies').delete().eq('id', id));
+    } catch (e) {
+      error = e;
+    }
+    if (error) {
+      deletingMovieIds.delete(id);
+      if (removed && !allMoviesCache.some(m => m.id === id)) {
+        allMoviesCache.splice(Math.min(index, allMoviesCache.length), 0, removed);
+      }
+      renderLists();
+      if (currentTab === 'ranking') renderTopList();
+      if (currentTab === 'perfil') renderProfile();
+      showToast('Não consegui excluir “' + title + '” — ele voltou pra lista. (' + error.message + ')');
+      return;
+    }
+    showToast('✓ “' + title + '” excluído da lista.');
+    loadMovies(); // sincroniza uma vez; eventos realtime não empilham (ver loadMovies)
   }
 
   // ---- lista de filmes ----
@@ -3216,7 +3257,27 @@
   }
   inputSearch.addEventListener('input', renderLists);
 
+  // Um recarregamento por vez: excluir um filme dispara vários eventos
+  // realtime de uma vez (filme, notas e comentários em cascata) e cada
+  // um chamava loadMovies() — vários recarregamentos completos ao mesmo
+  // tempo, disputando e re-renderizando a lista, é o que travava a tela.
+  // Agora, se já tem um em andamento, só marca pra rodar mais uma vez no
+  // final (pra pegar o estado mais novo), sem empilhar.
+  let loadMoviesRunning = false, loadMoviesQueued = false;
   async function loadMovies() {
+    if (loadMoviesRunning) { loadMoviesQueued = true; return; }
+    loadMoviesRunning = true;
+    try {
+      do {
+        loadMoviesQueued = false;
+        await loadMoviesOnce();
+      } while (loadMoviesQueued);
+    } finally {
+      loadMoviesRunning = false;
+    }
+  }
+
+  async function loadMoviesOnce() {
     if (!sb) return;
     await Promise.all([loadRatings(), loadCommentCounts(), loadPosterChoices(), loadRatePromptData()]);
     const { data, error } = await sb.from('movies').select('*')
@@ -3227,7 +3288,8 @@
       visitorHint.classList.toggle('hidden', !!currentUserId);
       return;
     }
-    allMoviesCache = data;
+    // filme excluído aqui não volta por um recarregamento atrasado
+    allMoviesCache = data.filter(m => !deletingMovieIds.has(m.id));
     renderLists();
     if (currentTab === 'ranking') renderTopList();
     if (currentTab === 'perfil') renderProfile();
@@ -3259,6 +3321,7 @@
     editingCommentId = null;
     detailSheet.classList.remove('pending-delete');
     btnDeleteMovie.textContent = 'Excluir filme da lista';
+    btnDeleteMovie.disabled = false;
     scheduleRatePromptCheck(600); // popup de nota esperando aparece agora
   }
   $('btn-detail-close').addEventListener('click', closeDetail);
@@ -3283,6 +3346,8 @@
     } else {
       clearTimeout(deleteArmTimer);
       deleteArmedFor = null;
+      btnDeleteMovie.disabled = true; // sem toque duplo enquanto exclui
+      btnDeleteMovie.textContent = 'Excluindo…';
       deleteMovie(movie.id, movie.title);
     }
   });
