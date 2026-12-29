@@ -143,6 +143,35 @@
   .movie-title{font-size:1.04rem;font-weight:700;line-height:1.25;word-break:break-word;}
   .movie.watched .movie-title{color:#cfccc2;}
   .movie-meta{margin-top:3px;font-size:.8rem;color:var(--muted);}
+  /* tags de streaming e lançamento (iguais às do Quero Assistir) */
+  .movie-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;}
+  .tag-platform{
+    display:inline-flex;align-items:center;border-radius:6px;padding:3px 8px;
+    font-size:.72rem;font-weight:800;color:#fff;line-height:1.3;
+  }
+  .tag-release{
+    display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);
+    color:var(--accent);background:rgba(255,180,58,.08);border-radius:6px;
+    padding:2px 7px;font-size:.72rem;font-weight:800;line-height:1.3;
+  }
+  .tag-release svg{width:12px;height:12px;flex:none;}
+  .detail-tags{margin-top:10px;}
+  .detail-tags .movie-tags{margin-top:0;}
+  .tags-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .tags-fields .field{margin-bottom:0;min-width:0;}
+  .tags-fields input{background:var(--surface);}
+  .btn-search-streaming{
+    width:100%;padding:13px;border-radius:12px;margin-top:14px;
+    border:1px solid rgba(255,180,58,.65);background:rgba(255,180,58,.1);
+    color:var(--accent);font-weight:800;font-size:.98rem;
+    display:flex;align-items:center;justify-content:center;gap:9px;
+  }
+  .btn-search-streaming svg{width:19px;height:19px;}
+  .btn-search-streaming:active{background:rgba(255,180,58,.18);}
+  .btn-search-streaming:disabled{opacity:.65;cursor:default;}
+  .btn-search-streaming .spinner{
+    border-color:rgba(255,180,58,.3);border-top-color:var(--accent);
+  }
   .movie-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:none;}
   .avg-chip{display:flex;align-items:center;gap:5px;font-size:.85rem;font-weight:700;color:var(--accent);}
   .avg-chip .of{color:var(--muted);font-weight:500;font-size:.75rem;}
@@ -316,7 +345,7 @@
     .sheet{border-radius:24px;border-bottom:1px solid var(--line);}
   }
   .sheet-handle{width:42px;height:5px;border-radius:99px;background:rgba(255,255,255,.22);margin:12px auto 4px;flex:none;}
-  .sheet-scroll{overflow-y:auto;padding:14px 20px 20px;}
+  .sheet-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;padding:14px 20px 24px;scroll-padding-bottom:24px;}
   .sheet-close{
     flex:none;width:36px;height:36px;border-radius:50%;border:none;
     background:var(--surface-2);color:var(--muted);
@@ -393,52 +422,102 @@
   }
   .comments-empty{color:var(--muted);font-size:.9rem;padding:6px 0 2px;}
 
-  /* ---------- Sorteio ---------- */
-  .draw-sheet{text-align:center;}
-  .draw-title{font-size:1.35rem;font-weight:800;margin:4px 0 4px;}
-  .draw-sub{color:var(--muted);font-size:.9rem;margin-bottom:18px;}
-  .draw-slot{
-    min-height:96px;display:flex;align-items:center;justify-content:center;
-    font-family:'Bebas Neue',sans-serif;font-size:2.1rem;letter-spacing:1.5px;line-height:1.15;
-    background:var(--surface-2);border:1px solid var(--line);border-radius:16px;
-    padding:18px 14px;margin-bottom:18px;word-break:break-word;
+  /* ---------- Sorteio em tela cheia (igual ao Quero Assistir) ---------- */
+  .draw-overlay{
+    position:fixed;inset:0;z-index:130;background:rgba(5,5,8,.93);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24px 24px calc(24px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    overflow-y:auto;animation:fade .2s ease;
   }
-  .draw-slot.landed{color:var(--accent);border-color:rgba(255,180,58,.55);animation:land .45s ease;}
-  @keyframes land{0%{transform:scale(.94);}60%{transform:scale(1.03);}100%{transform:scale(1);}}
-  .draw-empty{color:var(--muted);font-size:.92rem;margin-bottom:16px;line-height:1.5;}
-  .draw-poster{width:112px;height:166px;margin:0 auto 16px;border-radius:12px;font-size:3rem;}
+  .draw-status{font-size:1.1rem;font-weight:800;color:rgba(255,255,255,.82);margin:0;text-align:center;}
+  .draw-poster-wrap{width:min(208px,58vw);aspect-ratio:2/3;margin-top:16px;flex:none;}
+  .draw-poster-wrap.landed{width:min(240px,66vw);}
+  .draw-poster-wrap .poster{
+    width:100%;height:100%;border-radius:16px;font-size:4rem;
+    box-shadow:0 24px 50px rgba(0,0,0,.55);
+  }
+  @keyframes pop-in{from{transform:scale(.92);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .pop-in{animation:pop-in .25s ease-out;}
+  @keyframes shuffle-flip{0%{transform:rotateY(90deg) scale(.96);}100%{transform:rotateY(0) scale(1);}}
+  .shuffle-flip{animation:shuffle-flip .12s ease-out;}
+  .draw-movie-title{
+    font-size:1.85rem;font-weight:800;line-height:1.2;letter-spacing:-.01em;
+    margin:18px 0 0;text-align:center;word-break:break-word;max-width:560px;
+  }
+  .draw-tags{min-height:0;}
+  .draw-tags .movie-tags{justify-content:center;margin-top:10px;}
+  .draw-empty{color:var(--muted);font-size:.95rem;margin:18px 0 4px;line-height:1.5;text-align:center;}
+  .draw-actions{display:flex;flex-direction:column;gap:10px;width:min(384px,100%);margin-top:28px;}
+  .draw-actions-row{display:flex;gap:10px;}
+  .btn-draw-secondary{
+    flex:1;padding:13px 10px;border:none;border-radius:12px;
+    background:rgba(255,255,255,.14);color:#fff;font-weight:700;font-size:.95rem;
+    display:flex;align-items:center;justify-content:center;gap:8px;
+  }
+  .btn-draw-secondary svg{width:18px;height:18px;}
+  .btn-draw-secondary:disabled,.draw-actions .btn-primary:disabled{opacity:.4;cursor:default;}
+  .btn-draw-close{background:none;border:none;color:rgba(255,255,255,.7);font-weight:600;font-size:.95rem;padding:8px;}
 
-  /* ---------- Escolha da capa (adicionar filme) ---------- */
-  .cover-status{color:var(--muted);font-size:.9rem;line-height:1.45;margin:0 0 12px;}
-  .cover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px;}
+  /* ---------- Escolha da capa: grade de fotos (igual ao Quero Assistir) ---------- */
+  .cover-link-box{
+    background:var(--surface-2);border:1px solid var(--line);border-radius:16px;
+    padding:14px;margin-bottom:16px;
+  }
+  .cover-link-box label{display:flex;align-items:center;gap:7px;font-size:.9rem;font-weight:700;}
+  .cover-link-box label svg{width:16px;height:16px;color:var(--accent);}
+  .cover-link-row{display:flex;gap:8px;margin-top:10px;}
+  .cover-link-row input{
+    flex:1;min-width:0;padding:12px 13px;border-radius:12px;
+    border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:.95rem;
+  }
+  .cover-link-row input:focus{outline:none;border-color:rgba(255,180,58,.6);}
+  .cover-link-row input::placeholder{color:var(--muted);}
+  .cover-link-row button{
+    flex:none;border:none;border-radius:12px;padding:0 20px;
+    background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:.95rem;
+  }
+  .cover-link-row button:disabled{opacity:.55;cursor:default;}
+  .cover-link-error{color:var(--red);font-size:.85rem;line-height:1.45;margin:9px 0 0;}
+  .cover-status{color:var(--muted);font-size:.9rem;font-weight:600;line-height:1.45;margin:0 0 10px;}
+  .cover-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px;}
+  @media (min-width:560px){.cover-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
   .cover-option{
     position:relative;text-align:left;background:var(--surface-2);
-    border:2px solid var(--line);border-radius:14px;padding:8px;
-    display:flex;flex-direction:column;gap:7px;min-width:0;
+    border:none;border-radius:12px;padding:0;overflow:hidden;
+    aspect-ratio:2/3;min-width:0;display:block;width:100%;
   }
-  .cover-option.selected{border-color:var(--accent);background:rgba(255,180,58,.08);}
-  .cover-poster{width:100%;height:auto;aspect-ratio:2/3;font-size:2.2rem;border-radius:9px;}
+  .cover-option.selected{box-shadow:0 0 0 3px var(--accent);}
+  .cover-poster{position:absolute;inset:0;width:100%;height:100%;font-size:2.4rem;border-radius:0;}
+  .cover-label-strip{
+    position:absolute;left:0;right:0;bottom:0;z-index:2;pointer-events:none;
+    background:linear-gradient(transparent,rgba(0,0,0,.8) 40%);
+    color:#fff;padding:20px 8px 7px;
+  }
   .cover-name{
-    font-weight:700;font-size:.85rem;line-height:1.3;min-height:2.6em;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-    overflow:hidden;word-break:break-word;
+    font-weight:700;font-size:.78rem;line-height:1.25;
+    overflow:hidden;overflow-wrap:anywhere;
   }
-  .cover-meta{color:var(--muted);font-size:.76rem;margin-top:-4px;}
+  .cover-meta{
+    display:block;color:rgba(255,255,255,.85);font-size:.7rem;font-weight:600;
+    line-height:1.3;margin-top:2px;overflow-wrap:anywhere;
+  }
   .cover-badge{
-    position:absolute;top:14px;left:14px;z-index:2;
+    position:absolute;top:8px;left:8px;z-index:3;
     background:var(--accent);color:var(--accent-ink);
-    font-size:.62rem;font-weight:800;border-radius:999px;padding:3px 7px;
+    font-size:.65rem;font-weight:800;border-radius:6px;padding:3px 7px;
   }
   .cover-check{
-    position:absolute;top:12px;right:12px;z-index:2;width:24px;height:24px;border-radius:50%;
+    position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border-radius:50%;
     background:var(--accent);color:var(--accent-ink);
     display:flex;align-items:center;justify-content:center;
     font-weight:900;font-size:.85rem;opacity:0;transform:scale(.7);
     transition:opacity .15s ease,transform .15s ease;
   }
   .cover-option.selected .cover-check,.no-cover-option.selected .cover-check{opacity:1;transform:none;}
+  .cover-option .cover-zoom{right:6px;bottom:72px;}
   .cover-skeleton{
-    aspect-ratio:2/3;border-radius:14px;background:var(--surface-2);
+    aspect-ratio:2/3;border-radius:12px;background:var(--surface-2);
     border:1px solid var(--line);animation:coverPulse 1.1s ease-in-out infinite;
   }
   @keyframes coverPulse{0%,100%{opacity:.45;}50%{opacity:1;}}
@@ -455,6 +534,39 @@
   .no-cover-option .cover-check{position:static;flex:none;}
   .cover-note{color:var(--muted);font-size:.83rem;line-height:1.45;margin:-4px 0 12px;}
 
+  /* ---------- Editar filme: ajustes agrupados, tudo numa tela só ----------
+     Nome, capa e streaming/lançamento em seções limpas, sem etapa
+     escondida: a grade de capas rola dentro da própria caixa pra
+     seção de streaming não ficar lá embaixo, e o Cancelar/Salvar fica
+     num rodapé sólido fora da rolagem, sempre à mão e sem nada
+     aparecendo através dele. Nada some, só fica arrumado. */
+  .edit-section{margin-top:24px;}
+  .edit-section > h3{font-size:1rem;font-weight:800;margin:0 0 12px;}
+  .edit-section .field{margin-bottom:0;}
+  .edit-cover-scroll{
+    max-height:min(44dvh,360px);overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;padding-right:2px;
+  }
+  .edit-cover-scroll .cover-grid{margin-bottom:2px;}
+  .edit-no-cover{margin-top:12px;margin-bottom:0;}
+  .edit-save-bar{
+    /* rodapé fora da área que rola: fundo sólido opaco, borda superior
+       e z-index acima da grade — nenhum rótulo de capa aparece através
+       nem por baixo dos botões, e a última fileira nunca fica escondida */
+    flex:none;position:relative;z-index:20;
+    padding:14px 20px;
+    background:var(--surface);border-top:1px solid var(--line);
+    box-shadow:0 -12px 28px rgba(0,0,0,.45);
+    display:flex;gap:10px;
+  }
+  @media (min-width:640px){.edit-save-bar{border-radius:0 0 24px 24px;}}
+  .edit-save-bar .btn-primary{flex:1;}
+  .edit-save-bar .btn-secondary{flex:none;background:var(--surface-2);color:var(--text);}
+  .edit-save-bar .btn-primary:disabled{
+    opacity:1;background:var(--surface-2);color:var(--muted);
+    border:1px solid var(--line);
+  }
+
   /* ---------- Feedback de envio (carregando / enviado) ---------- */
   .btn-primary{display:flex;align-items:center;justify-content:center;gap:9px;}
   .spinner{
@@ -469,7 +581,6 @@
   .comment-item.comment-reply.just-sent{margin-left:37px;}
   @keyframes justSent{0%{background:rgba(255,180,58,.18);}100%{background:transparent;}}
   .comment-bar button:disabled,.comment-reply-input-row button:disabled{opacity:.65;cursor:default;}
-  .draw-actions{display:flex;flex-direction:column;gap:10px;}
 
   /* ---------- Excluir (2 toques) ---------- */
   .pending-delete{border-color:rgba(255,93,71,.6) !important;background:linear-gradient(rgba(255,93,71,.12),rgba(255,93,71,.12)),var(--surface) !important;}
@@ -596,6 +707,7 @@
     padding:15px 16px;margin:-4px 0 14px;font-size:.92rem;line-height:1.55;color:var(--text);
   }
   .install-instructions strong{color:var(--accent);}
+  .install-instructions a{color:var(--accent);font-weight:800;word-break:break-all;}
 
   /* ---------- Popup de nota ---------- */
   .rate-popup-top{display:flex;gap:15px;align-items:flex-start;}
@@ -625,7 +737,7 @@
   }
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
   @media (prefers-reduced-motion:reduce){
-    .toast,.overlay,.sheet,.draw-slot.landed,.cover-skeleton,.lightbox,
+    .toast,.overlay,.sheet,.draw-overlay,.pop-in,.shuffle-flip,.cover-skeleton,.lightbox,
     .movie.just-added,.comment-item.just-sent{transition:none;animation:none;}
     .spinner{animation-duration:1.6s;}
   }
@@ -772,8 +884,10 @@
         <h2>Perfil</h2>
       </div>
 
-      <!-- Baixar o aplicativo: some depois de instalar (igual ao sítio) -->
-      <button id="btn-install" class="install-card hidden" type="button">
+      <!-- Baixar o aplicativo: fica fora dos cartões de logado/visitante,
+           então aparece na aba Perfil dos dois — dá pra baixar antes de
+           entrar na conta. Some depois de instalar (igual ao sítio). -->
+      <button id="btn-install" class="install-card hidden" type="button" aria-controls="install-instructions" aria-expanded="false">
         <span class="dl"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4.5 20.5h15"/></svg></span>
         <span><b>Baixar o aplicativo</b><span>Instala o CineList na tela inicial do celular</span></span>
         <span class="go" style="margin-left:auto;color:var(--accent);font-weight:800;font-size:1.2rem;">→</span>
@@ -876,8 +990,16 @@
 
           <div id="add-step-cover" class="hidden">
             <div class="auth-head" style="margin-top:6px;">
-              <h2>Qual é o filme certo?</h2>
-              <p>Escolhe entre essas capas a que é de <b id="cover-for-title"></b>. Se nenhuma for, deixa sem capa.</p>
+              <h2>Escolher capa</h2>
+              <p>Toca na capa de <b id="cover-for-title"></b>. Se nenhuma for, deixa sem capa.</p>
+            </div>
+            <div class="cover-link-box">
+              <label for="input-cover-link"><svg class="ic" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Colar link de uma imagem</label>
+              <div class="cover-link-row">
+                <input id="input-cover-link" type="url" inputmode="url" placeholder="https://… (link direto da foto)" />
+                <button id="btn-cover-link" type="button">Usar</button>
+              </div>
+              <p id="cover-link-error" class="cover-link-error hidden" aria-live="polite"></p>
             </div>
             <p id="cover-status" class="cover-status" aria-live="polite"></p>
             <div id="cover-grid" class="cover-grid"></div>
@@ -897,22 +1019,20 @@
       </div>
     </div>
 
-    <!-- ---------- FOLHA: SORTEIO ---------- -->
-    <div id="draw-modal" class="overlay hidden">
-      <div class="sheet">
-        <div class="sheet-handle"></div>
-        <div class="sheet-scroll draw-sheet">
-          <div class="draw-title">Qual filme hoje?</div>
-          <div class="draw-sub">Sorteando entre os que faltam assistir</div>
-          <div id="draw-poster" class="poster draw-poster hidden">?</div>
-          <div id="draw-slot" class="draw-slot">?</div>
-          <div id="draw-empty" class="draw-empty hidden">Nenhum filme pra sortear ainda — adiciona algum primeiro.</div>
-          <div class="draw-actions">
-            <button id="btn-draw-detail" class="btn-primary hidden">Ver esse filme</button>
-            <button id="btn-draw-again" class="btn-secondary hidden">Sortear de novo</button>
-            <button id="btn-draw-close" class="btn-secondary">Fechar</button>
-          </div>
+    <!-- ---------- SORTEIO EM TELA CHEIA (igual ao Quero Assistir) ---------- -->
+    <div id="draw-modal" class="draw-overlay hidden" role="dialog" aria-modal="true" aria-label="Sorteio">
+      <p id="draw-status" class="draw-status">Sorteando…</p>
+      <div id="draw-poster-wrap" class="draw-poster-wrap"></div>
+      <h2 id="draw-title" class="draw-movie-title"></h2>
+      <div id="draw-tags" class="draw-tags"></div>
+      <div id="draw-empty" class="draw-empty hidden">Nenhum filme pra sortear ainda — adiciona algum primeiro.</div>
+      <div class="draw-actions">
+        <button id="btn-draw-accept" class="btn-primary">É esse! Bora assistir</button>
+        <div class="draw-actions-row">
+          <button id="btn-draw-again" class="btn-draw-secondary"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.2" cy="8.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.8" cy="8.2" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/><circle cx="8.2" cy="15.8" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.8" r="1.15" fill="currentColor" stroke="none"/></svg>Sortear outro</button>
+          <button id="btn-draw-watched" class="btn-draw-secondary">Já vi esse</button>
         </div>
+        <button id="btn-draw-close" class="btn-draw-close">Fechar</button>
       </div>
     </div>
 
@@ -931,12 +1051,13 @@
                 </button>
               </div>
               <div id="detail-meta" class="detail-meta"></div>
+              <div id="detail-tags" class="detail-tags"></div>
             </div>
           </div>
 
           <div class="detail-actions">
             <button id="btn-toggle-watched" class="btn-watched"></button>
-            <button class="btn-icon-square" id="btn-edit-detail-title" title="Editar nome e capa" aria-label="Editar nome e capa">
+            <button class="btn-icon-square" id="btn-edit-detail-title" title="Editar filme" aria-label="Editar filme">
               <svg class="ic" viewBox="0 0 24 24"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4L16.5 4.5Z"/></svg>
             </button>
           </div>
@@ -979,32 +1100,40 @@
       </div>
     </div>
 
-    <!-- ---------- FOLHA: EDITAR FILME (nome -> escolher a capa -> salvar) ---------- -->
+    <!-- ---------- FOLHA: EDITAR FILME (só pelo lapiszinho do detalhe) ----------
+         Ajustes agrupados numa tela só, sem etapa escondida: nome, capa
+         e streaming/lançamento, tudo visível e um Salvar só no fim. -->
     <div id="edit-modal" class="overlay overlay-top hidden">
       <div class="sheet">
         <div class="sheet-handle"></div>
         <div class="sheet-scroll">
-          <div id="edit-step-name">
-            <div class="auth-head" style="margin-top:6px;">
-              <h2>Editar filme</h2>
-              <p>Muda o nome se precisar — antes de salvar, você escolhe a capa certa. Dá pra trocar só a capa também, sem mudar o nome.</p>
-            </div>
-            <div class="field">
-              <label for="input-edit-movie">Nome do filme</label>
-              <input id="input-edit-movie" type="text" placeholder="Ex: Duna: Parte Dois" />
-            </div>
-            <button id="btn-edit-next" class="btn-primary">Escolher a capa →</button>
-            <div class="switch-mode"><a id="btn-edit-close">Cancelar</a></div>
+          <div class="auth-head" style="margin-top:6px;margin-bottom:0;">
+            <h2>Editar filme</h2>
+            <p>Nome, capa, streaming e lançamento — tudo aqui.</p>
           </div>
 
-          <div id="edit-step-cover" class="hidden">
-            <div class="auth-head" style="margin-top:6px;">
-              <h2>Qual é o filme certo?</h2>
-              <p>Escolhe entre essas capas a que é de <b id="edit-cover-for-title"></b>. Se nenhuma for, deixa sem capa.</p>
+          <div class="edit-section">
+            <h3>Nome</h3>
+            <div class="field">
+              <input id="input-edit-movie" type="text" placeholder="Ex: Duna: Parte Dois" aria-label="Nome do filme" />
+            </div>
+          </div>
+
+          <div class="edit-section">
+            <h3>Capa</h3>
+            <div class="cover-link-box">
+              <label for="input-edit-cover-link"><svg class="ic" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>Colar link de uma imagem</label>
+              <div class="cover-link-row">
+                <input id="input-edit-cover-link" type="url" inputmode="url" placeholder="https://… (link direto da foto)" />
+                <button id="btn-edit-cover-link" type="button">Usar</button>
+              </div>
+              <p id="edit-cover-link-error" class="cover-link-error hidden" aria-live="polite"></p>
             </div>
             <p id="edit-cover-status" class="cover-status" aria-live="polite"></p>
-            <div id="edit-cover-grid" class="cover-grid"></div>
-            <button id="btn-edit-no-cover" class="no-cover-option" type="button" aria-pressed="false">
+            <div class="edit-cover-scroll">
+              <div id="edit-cover-grid" class="cover-grid"></div>
+            </div>
+            <button id="btn-edit-no-cover" class="no-cover-option edit-no-cover" type="button" aria-pressed="false">
               <span class="poster" id="edit-no-cover-initial">?</span>
               <span class="no-cover-text">
                 <b>Sem capa</b>
@@ -1012,10 +1141,29 @@
               </span>
               <span class="cover-check">✓</span>
             </button>
-            <p id="edit-cover-note" class="cover-note hidden"></p>
-            <button id="btn-edit-cover-confirm" class="btn-primary" disabled>Salvar</button>
-            <div class="switch-mode"><a id="btn-edit-cover-back">← Voltar e corrigir o nome</a></div>
           </div>
+
+          <div class="edit-section">
+            <h3>Streaming e lançamento</h3>
+            <div class="rate-box">
+              <div class="tags-fields">
+                <div class="field">
+                  <label for="input-edit-platform">Onde assistir</label>
+                  <input id="input-edit-platform" type="text" placeholder="Ex.: Netflix" />
+                </div>
+                <div class="field">
+                  <label for="input-edit-release">Lançamento</label>
+                  <input id="input-edit-release" type="text" placeholder="Ex.: 3 fev 2027" />
+                </div>
+              </div>
+              <button id="btn-edit-search-streaming" class="btn-search-streaming" type="button"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Procurar streaming</button>
+            </div>
+          </div>
+
+        </div>
+        <div class="edit-save-bar">
+          <button id="btn-edit-close" class="btn-secondary" type="button">Cancelar</button>
+          <button id="btn-edit-cover-confirm" class="btn-primary" disabled>Salvar</button>
         </div>
       </div>
     </div>
@@ -1139,20 +1287,26 @@
   const pendingCount = $('pending-count'), watchedCount = $('watched-count');
   const emptyHint = $('empty-hint'), searchEmpty = $('search-empty'), visitorHint = $('visitor-hint');
   const btnOpenDraw = $('btn-open-draw'), drawModal = $('draw-modal');
-  const drawSlot = $('draw-slot'), drawEmpty = $('draw-empty'), drawPoster = $('draw-poster');
+  const drawStatus = $('draw-status'), drawPosterWrap = $('draw-poster-wrap');
+  const drawTitleEl = $('draw-title'), drawTagsEl = $('draw-tags'), drawEmpty = $('draw-empty');
   const addStepName = $('add-step-name'), addStepCover = $('add-step-cover');
   const coverForTitle = $('cover-for-title'), coverStatus = $('cover-status'), coverGrid = $('cover-grid');
   const btnNoCover = $('btn-no-cover'), noCoverInitial = $('no-cover-initial'), coverNote = $('cover-note');
   const btnCoverConfirm = $('btn-cover-confirm');
-  const editModal = $('edit-modal'), inputEditMovie = $('input-edit-movie'), btnEditNext = $('btn-edit-next');
-  const editStepName = $('edit-step-name'), editStepCover = $('edit-step-cover');
-  const editCoverForTitle = $('edit-cover-for-title'), editCoverStatus = $('edit-cover-status'), editCoverGrid = $('edit-cover-grid');
-  const btnEditNoCover = $('btn-edit-no-cover'), editNoCoverInitial = $('edit-no-cover-initial'), editCoverNote = $('edit-cover-note');
+  const inputCoverLink = $('input-cover-link'), btnCoverLink = $('btn-cover-link'), coverLinkError = $('cover-link-error');
+  const editModal = $('edit-modal'), inputEditMovie = $('input-edit-movie');
+  const editCoverStatus = $('edit-cover-status'), editCoverGrid = $('edit-cover-grid');
+  const btnEditNoCover = $('btn-edit-no-cover'), editNoCoverInitial = $('edit-no-cover-initial');
   const btnEditCoverConfirm = $('btn-edit-cover-confirm');
-  const btnDrawAgain = $('btn-draw-again'), btnDrawClose = $('btn-draw-close'), btnDrawDetail = $('btn-draw-detail');
+  const inputEditCoverLink = $('input-edit-cover-link'), btnEditCoverLink = $('input-edit-cover-link'), editCoverLinkError = $('edit-cover-link-error');
+  const inputEditPlatform = $('input-edit-platform'), inputEditRelease = $('input-edit-release');
+  const btnSearchStreaming = $('btn-edit-search-streaming');
+  const btnDrawAccept = $('btn-draw-accept'), btnDrawAgain = $('btn-draw-again');
+  const btnDrawWatched = $('btn-draw-watched'), btnDrawClose = $('btn-draw-close');
   const historyList = $('history-list'), topList = $('top-list');
   const detailModal = $('detail-modal'), detailSheet = $('detail-sheet');
   const detailTitleEl = $('detail-title'), detailMeta = $('detail-meta'), detailPoster = $('detail-poster');
+  const detailTagsEl = $('detail-tags');
   const btnEditDetailTitle = $('btn-edit-detail-title'), btnToggleWatched = $('btn-toggle-watched');
   const btnDeleteMovie = $('btn-delete-movie'), detailDeleteWrap = $('detail-delete-wrap');
   const detailRatingSection = $('detail-rating-section'), detailNotWatchedNote = $('detail-not-watched-note');
@@ -1183,6 +1337,8 @@
   const ICON_HEART = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 20.5C6 16.5 3 13.3 3 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 9 3.6c0 3.7-3 6.9-9 10.9Z"/></svg>';
   const ICON_EYE = '<svg class="ic" viewBox="0 0 24 24"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7S2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   const ICON_EXPAND = '<svg class="ic" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>';
+  const ICON_CALENDAR = '<svg class="ic" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+  const ICON_SEARCH = '<svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>';
 
   // ---- estado ----
   let currentUserId = null, currentDisplayName = '', currentUserEmail = '';
@@ -1194,6 +1350,7 @@
   // e um recarregamento que começou antes da exclusão não traz eles de volta
   const deletingMovieIds = new Set();
   let currentDetailMovieId = null, detailComments = [], detailLikes = [];
+  const searchingStreamingIds = new Set(); // filmes com procura manual em andamento
   let replyingToId = null, editingCommentId = null;
   let moviesChannel = null, profilesChannel = null, ratingsChannel = null;
   let commentsChannel = null, likesChannel = null, activityChannel = null;
@@ -1327,7 +1484,7 @@
       return;
     }
     const p = e.target.closest('.poster.has-img');
-    if (p && !p.closest('.cover-option')) {
+    if (p && !p.closest('.cover-option') && !p.closest('.draw-overlay')) {
       const img = p.querySelector('img');
       if (img) {
         e.preventDefault(); e.stopPropagation();
@@ -1350,8 +1507,12 @@
   // digitado nem com o filme encontrado, usa a capa do primeiro filme que a
   // Wikipédia achou pra esse nome (foi assim que "Operação Noel" vira
   // Arthur Christmas, e não um filme qualquer parecido). Ao adicionar ou
-  // editar um filme, a pessoa escolhe entre as 3 capas mais prováveis (ou
-  // sem capa) antes de enviar/salvar. A tabela de filmes não tem coluna de
+  // editar um filme, a pessoa escolhe a capa numa grade de fotos (igual à
+  // do Quero Assistir: Cinemeta, TVmaze pras séries, Wikipédia pt/en,
+  // capa do livro no Open Library e até link colado na mão) ou deixa sem
+  // capa, antes de enviar/salvar. Filme sem escolha nenhuma ganha a capa
+  // automática sozinho ao abrir a lista (registro poster_auto, que não
+  // aparece no Histórico), sem sobrescrever escolha feita na mão. A tabela de filmes não tem coluna de
   // capa, então a escolha fica guardada num registro do histórico
   // (activity_log, no campo que o site nem mostra: o de entrada ao
   // adicionar, um registro próprio ao editar a capa) e é lida de volta ao
@@ -1428,6 +1589,116 @@
       clearTimeout(timer);
     }
   }
+  async function fetchJsonTimeout(url) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal, headers: { accept: 'application/json' } });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (e) {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  // TVmaze (séries): singlesearch e, se não casar, busca aberta exigindo
+  // pelo menos duas palavras em comum com o nome da série — uma palavra só
+  // pode ser outra série homônima. As imagens vêm com os pôsteres primeiro.
+  async function searchTvmaze(query) {
+    let show = await fetchJsonTimeout(
+      'https://api.tvmaze.com/singlesearch/shows?q=' + encodeURIComponent(query));
+    if (!show || !show.id) {
+      const results = await fetchJsonTimeout(
+        'https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(query));
+      const tokens = new Set(posterKey(query).split(' ').filter(t => t.length > 3));
+      const match = (Array.isArray(results) ? results : [])
+        .map(r => r && r.show)
+        .find(sh => {
+          if (!sh || !sh.id || !sh.name) return false;
+          const shared = posterKey(sh.name).split(' ').filter(t => tokens.has(t)).length;
+          return shared >= 2 || posterKey(sh.name) === posterKey(query);
+        });
+      show = match || null;
+    }
+    if (!show || !show.id) return { show: null, images: [] };
+    const rawImages = await fetchJsonTimeout(
+      'https://api.tvmaze.com/shows/' + show.id + '/images');
+    const images = (Array.isArray(rawImages) ? rawImages : [])
+      .slice()
+      .sort((a, b) =>
+        Number(!!(b && b.main)) - Number(!!(a && a.main)) ||
+        Number(!!(b && b.type === 'poster')) - Number(!!(a && a.type === 'poster')))
+      .map(img => {
+        const url = img && img.resolutions &&
+          ((img.resolutions.original && img.resolutions.original.url) ||
+           (img.resolutions.medium && img.resolutions.medium.url));
+        return url ? { url, label: img.type === 'poster' ? 'Pôster' : 'Foto da série' } : null;
+      })
+      .filter(Boolean)
+      .slice(0, 16);
+    if (!images.length && show.image && (show.image.original || show.image.medium)) {
+      images.push({ url: show.image.original || show.image.medium, label: 'Pôster' });
+    }
+    return { show, images };
+  }
+  // a página é mesmo sobre esse título? (evita capa de outro filme)
+  // Exigente: título igual/contido ou TODAS as palavras significativas
+  // do nome procurado no título da página — uma palavra em comum só
+  // ("chegada") trazia homônimo antigo pra grade.
+  function pageTitleMatches(pageTitle, searchTitle) {
+    const clean = v => posterKey(v).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const page = clean(pageTitle), search = clean(searchTitle);
+    if (!page || !search) return false;
+    if (page === search || page.startsWith(search + ' ') ||
+        search.startsWith(page + ' ')) return true;
+    const stop = new Set(['a', 'o', 'as', 'os', 'de', 'da', 'do', 'das', 'dos',
+      'e', 'em', 'um', 'uma', 'the', 'of', 'and', 'filme', 'film']);
+    const wanted = search.split(' ').filter(t => t.length > 2 && !stop.has(t));
+    if (!wanted.length) return false;
+    const pageTokens = new Set(page.split(' '));
+    return wanted.every(t => pageTokens.has(t));
+  }
+  // Wikipédia (pageimages): só imagem em retrato (pôster), nada de logo,
+  // cena deitada ou mapa; e só página que combina com o nome procurado.
+  async function searchWikipediaPosters(lang, query, searchTitle) {
+    const params = new URLSearchParams({
+      action: 'query', generator: 'search',
+      gsrsearch: query, gsrlimit: '8',
+      prop: 'pageimages|description', piprop: 'original',
+      format: 'json', origin: '*'
+    });
+    const data = await fetchJsonTimeout('https://' + lang + '.wikipedia.org/w/api.php?' + params);
+    const pages = Object.values((data && data.query && data.query.pages) || {});
+    return pages
+      .filter(pg => pg.original && pg.original.source && pg.title &&
+        pageTitleMatches(pg.title, searchTitle))
+      .filter(pg => !pg.original.width || !pg.original.height ||
+        pg.original.height >= pg.original.width)
+      .sort((a, b) => (a.index || 99) - (b.index || 99))
+      .map(pg => ({
+        title: (pg.title || '').replace(/\s*\([^)]*\)\s*$/, ''),
+        year: ((pg.title || '').match(/\((\d{4})/) || [''])[1] ||
+          ((pg.description || '').match(/\b(19|20)\d{2}\b/) || [''])[0] || '',
+        url: (pg.original.source || '').split('?')[0]
+      }))
+      .filter(pg => pg.url);
+  }
+  // capa do livro original, quando é adaptação (título exato)
+  async function searchOpenLibraryCovers(query) {
+    const data = await fetchJsonTimeout(
+      'https://openlibrary.org/search.json?title=' + encodeURIComponent(query) +
+      '&limit=10&fields=title,cover_i,first_publish_year');
+    return ((data && data.docs) || [])
+      .filter(doc => doc.cover_i && doc.title &&
+        posterKey(doc.title) === posterKey(query))
+      .slice(0, 2)
+      .map(doc => ({
+        title: doc.title,
+        publishYear: doc.first_publish_year ? String(doc.first_publish_year) : '',
+        url: 'https://covers.openlibrary.org/b/id/' + doc.cover_i + '-L.jpg'
+      }));
+  }
   function titlesMatch(a, b) {
     const clean = s => posterKey(s).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
     const x = clean(a), y = clean(b);
@@ -1442,14 +1713,15 @@
   // lê as escolhas de capa guardadas no histórico, na ordem em que foram
   // feitas: a última escolha manda. Editar o nome sem escolher capa (pelo
   // site, por exemplo) apaga a escolha e a capa volta a ser procurada pelo
-  // nome novo. Como qualquer pessoa
-  // logada grava no histórico, a URL guardada só é aceita se for das
-  // fontes de capa conhecidas (Cinemeta/Wikimedia), senão é descartada.
+  // nome novo. A URL guardada precisa ser um link http(s) de verdade
+  // (fontes de capa conhecidas ou o link que a pessoa colou na grade);
+  // qualquer outra coisa é descartada e volta pra busca automática.
   function isAllowedPosterUrl(url) {
+    if (typeof url !== 'string' || url.length > 2000) return false;
     try {
       const u = new URL(url);
-      return u.protocol === 'https:' &&
-        ['images.metahub.space', 'upload.wikimedia.org', 'thumb.wikimedia.org'].includes(u.hostname);
+      return (u.protocol === 'https:' || u.protocol === 'http:') &&
+        u.hostname.includes('.');
     } catch (e) {
       return false;
     }
@@ -1458,7 +1730,7 @@
     if (!sb) return;
     const { data, error } = await sb.from('activity_log')
       .select('movie_id, action, new_value, created_at')
-      .in('action', ['added', 'title_edited', 'poster_edited'])
+      .in('action', ['added', 'title_edited', 'poster_edited', 'poster_auto'])
       .order('created_at', { ascending: false })
       .limit(1000);
     if (error || !data) return; // sem acesso (visitante): fica a busca automática
@@ -1486,26 +1758,58 @@
     if (posterSourcesCache[key]) return posterSourcesCache[key];
     const query = cleanTitleForSearch(title);
     posterSourcesCache[key] = (async () => {
-      let [movieMetas, seriesMetas, wikiFilms] = await Promise.all([
-        searchCinemeta('movie', query),
-        searchCinemeta('series', query),
-        searchWikipediaFilms(query)
-      ]);
+      let [movieMetas, seriesMetas, wikiFilms, tvmaze, wikiPostersPt, wikiPostersEn, bookCovers] =
+        await Promise.all([
+          searchCinemeta('movie', query),
+          searchCinemeta('series', query),
+          searchWikipediaFilms(query),
+          searchTvmaze(query),
+          searchWikipediaPosters('pt', query + ' filme', query),
+          searchWikipediaPosters('en', query + ' film', query),
+          searchOpenLibraryCovers(query)
+        ]);
       if (!movieMetas.length && !seriesMetas.length && query !== title.trim()) {
         movieMetas = await searchCinemeta('movie', title.trim());
       }
-      return { query, year: yearInTitle(title), movieMetas, seriesMetas, wikiFilms };
+      // a série do TVmaze é mesmo essa? nome combinando com o procurado ou
+      // com o nome original que o Cinemeta achou pra esse título
+      const show = tvmaze.show;
+      const tvmazeMatched = !!show && (
+        titlesMatch(show.name, query) ||
+        seriesMetas.some(m => titlesMatch(m.name, show.name)));
+      return {
+        query, year: yearInTitle(title), movieMetas, seriesMetas, wikiFilms,
+        tvmazeShow: show, tvmazeImages: tvmaze.images, tvmazeMatched,
+        wikiPostersPt, wikiPostersEn, bookCovers
+      };
     })();
     return posterSourcesCache[key];
   }
   function metaToCandidate(meta, kind) {
     return {
       id: meta.id || '', url: meta.poster, name: meta.name || '',
-      year: String(meta.releaseInfo || '').slice(0, 4), kind
+      year: String(meta.releaseInfo || '').slice(0, 4), kind, label: 'Pôster',
+      releaseInfo: meta.releaseInfo || '', released: meta.released || ''
     };
   }
   function wikiToCandidate(f) {
-    return { id: '', url: f.thumb, name: f.title, year: f.year || '', kind: 'Filme' };
+    return { id: '', url: f.thumb, name: f.title, year: f.year || '', kind: 'Filme', label: 'Pôster' };
+  }
+  function tvmazeToCandidate(s, img) {
+    const show = s.tvmazeShow || {};
+    return {
+      id: '', url: img.url, name: show.name || s.query,
+      year: show.premiered ? String(show.premiered).slice(0, 4) : '',
+      kind: 'Série', label: img.label || 'Pôster'
+    };
+  }
+  function wikiPosterToCandidate(pg) {
+    return { id: '', url: pg.url, name: pg.title, year: pg.year || '', kind: 'Filme', label: 'Pôster' };
+  }
+  function bookToCandidate(doc) {
+    // _year é só pra ordenar a grade; o ano do livro nunca é gravado
+    // como se fosse o ano do filme
+    return { id: '', url: doc.url, name: doc.title, year: '', _year: doc.publishYear || '', kind: 'Livro', label: 'Capa do livro' };
   }
   // a capa que a busca pegaria sozinha (a "sugerida" na tela de escolha).
   // nome exato ganha (ex: série com o nome certinho); senão, filme primeiro.
@@ -1528,6 +1832,12 @@
     } else if (!found && wikiPick) {
       found = wikiToCandidate(wikiPick);
     }
+    if (!found && s.tvmazeMatched && s.tvmazeImages.length) {
+      found = tvmazeToCandidate(s, s.tvmazeImages[0]);
+    }
+    if (!found && s.wikiPostersPt.length) found = wikiPosterToCandidate(s.wikiPostersPt[0]);
+    if (!found && s.wikiPostersEn.length) found = wikiPosterToCandidate(s.wikiPostersEn[0]);
+    if (!found && s.bookCovers.length) found = bookToCandidate(s.bookCovers[0]);
     return found;
   }
   function findPoster(title) {
@@ -1552,38 +1862,125 @@
     })();
     return posterPending[key];
   }
-  // as 3 capas pra pessoa escolher ao adicionar: a sugerida primeiro,
-  // depois as outras mais prováveis pelo nome/ano, sem repetir filme
-  async function findPosterCandidates(title) {
+  // as capas pra pessoa escolher na grade: a sugerida primeiro, depois as
+  // outras mais prováveis de todas as fontes, sem repetir a mesma imagem
+  // (o mesmo filme pode ter vários pôsteres diferentes na grade)
+  function posterImageKey(url) {
+    let key = String(url || '').split('?')[0];
+    key = key.replace(/\/poster\/(small|medium|large)\//, '/poster/');
+    key = key.replace(/\/thumb\/(.+\/[^/]+)\/\d+px-[^/]+$/, '/$1');
+    return key;
+  }
+  // hint (só na edição, nome sem mudar): a capa que já é do filme, com
+  // nome original e ano conhecidos — é a referência pra descartar
+  // homônimo de outra época das fontes extras.
+  async function findPosterCandidates(title, hint) {
     const s = await gatherPosterSources(title);
-    // nome exato e ano escrito pela pessoa pesam; no resto, vale a ordem
-    // de relevância da própria busca (filme um pouquinho na frente de série)
-    const scoreOf = meta => {
-      let score = 0;
-      if (normalize(meta.name) === normalize(s.query)) score += 4;
-      if (s.year && String(meta.releaseInfo || '').startsWith(s.year)) score += 3;
-      return score;
+    const auto = autoPickFromSources(s);
+    // ano sabido de verdade: o que a pessoa escreveu no nome ou o da
+    // capa atual. O ano da sugerida só orienta a ordem/filtro leve —
+    // sem ano sabido, remake de título exato continua sendo opção.
+    const knownYear = parseInt(s.year || (hint && hint.year) || '', 10) || 0;
+    const referenceYear = knownYear ||
+      parseInt((auto && auto.year) || '', 10) || 0;
+    // o ano da sugerida só vira filtro duro quando ela é o resultado
+    // mais relevante da busca; sugerida que pulou a fila por título
+    // exato pode ser o homônimo antigo, e aí o filme recente certo
+    // precisa continuar na grade pra pessoa escolher
+    const topMeta = s.movieMetas[0] || s.seriesMetas[0] || null;
+    const autoIsTop = !!(auto && topMeta &&
+      ((auto.id && auto.id === topMeta.id) || auto.url === topMeta.poster));
+    const filterYear = knownYear || (autoIsTop ? referenceYear : 0);
+    const referenceNames = [s.query, hint && hint.name, auto && auto.name]
+      .filter(Boolean);
+    const exactTitle = name => referenceNames.some(ref =>
+      normalize(name || '') === normalize(ref));
+    const closeTitle = name => referenceNames.some(ref =>
+      titlesMatch(name || '', ref));
+    // parecido com o nome procurado: exato > começa igual > contém >
+    // palavras em comum
+    const similarity = name => {
+      const n = normalize(name || ''), q = normalize(s.query);
+      if (!n || !q) return 0;
+      if (exactTitle(name)) return 50;
+      if (n.startsWith(q) || q.startsWith(n)) return 28;
+      if (n.includes(q) || q.includes(n)) return 22;
+      const qTokens = new Set(q.split(' ').filter(t => t.length > 2));
+      const shared = n.split(' ').filter(t => qTokens.has(t)).length;
+      return qTokens.size ? (shared / qTokens.size) * 18 : 0;
     };
-    const scored = [];
-    s.movieMetas.forEach((m, i) =>
-      scored.push({ c: metaToCandidate(m, 'Filme'), score: scoreOf(m) + 0.5 - i * 0.05, order: i }));
-    s.seriesMetas.forEach((m, i) =>
-      scored.push({ c: metaToCandidate(m, 'Série'), score: scoreOf(m) - i * 0.05, order: 100 + i }));
-    scored.sort((a, b) => b.score - a.score || a.order - b.order);
-
-    const list = [], seen = new Set();
-    const push = (candidate, recommended) => {
+    const extras = [], seen = new Set();
+    const pushExtra = (candidate, sourceScore, order, fromWiki) => {
       if (!candidate || !candidate.url) return;
-      const keys = [candidate.id, posterKey(candidate.name) + '|' + candidate.year, candidate.url]
-        .filter(Boolean);
-      if (keys.some(k => seen.has(k))) return;
-      keys.forEach(k => seen.add(k));
-      list.push(Object.assign({}, candidate, { recommended: !!recommended }));
+      const key = posterImageKey(candidate.url);
+      if (seen.has(key)) return;
+      const year = parseInt(candidate.year || candidate._year || '', 10) || 0;
+      const exact = exactTitle(candidate.name);
+      // página da Wikipédia que não casa com o nome procurado nem com
+      // o nome original conhecido é outro assunto, não capa alternativa
+      if (fromWiki && !closeTitle(candidate.name) &&
+          similarity(candidate.name) < 18) return;
+      if (knownYear && candidate.kind !== 'Livro') {
+        // ano sabido (nome ou capa atual): homônimo de época muito
+        // diferente não entra, nem com título exato — é outro filme.
+        // Sem ano no candidato, só entra se o título casar de verdade.
+        if (year && Math.abs(year - knownYear) > 2) return;
+        if (!year && !closeTitle(candidate.name)) return;
+      } else if (filterYear && !exact && candidate.kind !== 'Livro') {
+        if (year && Math.abs(year - filterYear) > 2) return;
+        if (!year && !closeTitle(candidate.name)) return;
+      }
+      seen.add(key);
+      let score = similarity(candidate.name) + sourceScore - order * 0.35;
+      // mais recente/popular na frente; homônimo antigo sem título
+      // exato vai pro fim da fila
+      if (year) score += Math.min(15, Math.max(0, (year - 1950) / 5));
+      if (year && year < 1980 && !exact) score -= 14;
+      if (referenceYear && year && Math.abs(year - referenceYear) <= 2) score += 10;
+      extras.push({ c: candidate, score, order, year, exact });
     };
-    push(autoPickFromSources(s), true);
-    scored.forEach(x => push(x.c, false));
-    s.wikiFilms.filter(f => f.thumb).forEach(f => push(wikiToCandidate(f), false));
-    return list.slice(0, 3);
+    // a sugerida primeiro e marcada; as outras vêm ordenadas por
+    // casamento de título, época e relevância da fonte, com teto pra
+    // grade não encher de homônimo
+    const list = [];
+    // sugerida que briga com o ano sabido (homônimo exato antigo, por
+    // exemplo) não entra nem como sugerida: a capa atual manda
+    const autoConflicts = knownYear && auto && auto.year &&
+      Math.abs(parseInt(auto.year, 10) - knownYear) > 2 &&
+      !(hint && ((hint.id && auto.id === hint.id) || auto.url === hint.url));
+    if (auto && auto.url && !autoConflicts) {
+      seen.add(posterImageKey(auto.url));
+      list.push(Object.assign({}, auto, { recommended: true }));
+    }
+    s.movieMetas.forEach((m, i) => pushExtra(metaToCandidate(m, 'Filme'), 9, i));
+    s.seriesMetas.forEach((m, i) => pushExtra(metaToCandidate(m, 'Série'), 7, 20 + i));
+    // TVmaze só quando a série é mesmo essa (nome casando), e no máximo
+    // algumas fotos dela — não a galeria inteira
+    if (s.tvmazeMatched) {
+      s.tvmazeImages.slice(0, 8).forEach((img, i) =>
+        pushExtra(tvmazeToCandidate(s, img), 8, 40 + i));
+    }
+    s.wikiPostersPt.slice(0, 6).forEach((pg, i) =>
+      pushExtra(wikiPosterToCandidate(pg), 6, 60 + i, true));
+    s.wikiPostersEn.slice(0, 4).forEach((pg, i) =>
+      pushExtra(wikiPosterToCandidate(pg), 4, 70 + i, true));
+    s.wikiFilms.filter(f => f.thumb).slice(0, 4).forEach((f, i) =>
+      pushExtra(wikiToCandidate(f), 6, 80 + i, true));
+    s.bookCovers.slice(0, 2).forEach((doc, i) =>
+      pushExtra(bookToCandidate(doc), 3, 90 + i));
+    extras.sort((a, b) => b.score - a.score || a.order - b.order);
+    let oldHomonyms = 0;
+    extras.forEach(x => {
+      if (list.length >= 18) return;
+      // sem ano de referência, no máximo três homônimos antigos
+      // (título exato de filme velho continua entrando: pode ser ele)
+      if (!knownYear && x.year && x.year < 1980 && !x.exact) {
+        if (oldHomonyms >= 3) return;
+        oldHomonyms++;
+      }
+      list.push(Object.assign({}, x.c, { recommended: false }));
+    });
+    return list;
   }
   // capa escolhida na mão (objeto) ou sem capa (null): vale na hora em
   // tudo que está na tela e a busca automática não sobrescreve
@@ -1663,6 +2060,585 @@
       findPoster(title);
     }
   }
+  // ---- tags de streaming e lançamento (iguais às do Quero Assistir) ----
+  // Pílula sólida colorida com o nome do streaming e, quando ainda não
+  // lançou, pílula vazada âmbar com a data. Já lançou: sem tag de data.
+  // A tabela de filmes não tem coluna pra isso, então as tags de cada
+  // filme ficam guardadas em texto num registro do histórico
+  // (activity_log, ação tags_edited, filtrado da aba Histórico), do mesmo
+  // jeito que a capa escolhida: a última vale, editar o nome apaga e o
+  // preenchimento automático procura de novo. Visitante lê as tags
+  // guardadas; sem registro, ele vê o que a busca automática achar na
+  // hora (sem gravar nada). Quem está logado grava o que a busca achar
+  // ao abrir a lista e ao adicionar, pra valer pra todo mundo depois.
+  // Automático: série pega o streaming do TVmaze (só serviço que existe
+  // no Brasil); data de lançamento futura vem do Cinemeta/TVmaze/
+  // Wikipédia. Filme (e série que o TVmaze não resolveu) sem streaming
+  // consulta o servidorzinho do site, igual ao Quero Assistir — ver
+  // fetchStreamingPlatform logo abaixo. Sem resposta confirmada, fica
+  // sem tag até alguém preencher na edição (lapiszinho) — nunca inventa
+  // streaming.
+  const PLATFORM_COLORS = {
+    'Netflix': '#e50914', 'HBO Max': '#5822b4', 'Prime Video': '#00a8e1',
+    'Disney+': '#113ccf', 'Apple TV+': '#555555', 'Globoplay': '#fb0234',
+    'Paramount+': '#0064ff', 'MUBI': '#001489', 'Telecine': '#7b2d8b',
+    'Crunchyroll': '#f47521'
+  };
+  const PLATFORM_CANONICAL = {
+    'netflix': 'Netflix', 'hbo': 'HBO Max', 'max': 'HBO Max', 'hbo max': 'HBO Max',
+    'prime video': 'Prime Video', 'amazon prime video': 'Prime Video',
+    'disney+': 'Disney+', 'disney plus': 'Disney+',
+    'apple tv+': 'Apple TV+', 'apple tv plus': 'Apple TV+',
+    'globoplay': 'Globoplay', 'paramount+': 'Paramount+', 'paramount plus': 'Paramount+',
+    'mubi': 'MUBI', 'telecine': 'Telecine', 'crunchyroll': 'Crunchyroll'
+  };
+  // serviços que existem no Brasil; fora disso (ex.: Hulu, Crave), a
+  // etiqueta do TVmaze não vale aqui
+  const BR_PLATFORMS = new Set([
+    'netflix', 'prime video', 'amazon prime video', 'disney+', 'disney plus',
+    'apple tv+', 'apple tv plus', 'max', 'hbo max', 'hbo', 'globoplay',
+    'paramount+', 'paramount plus', 'star+', 'mubi', 'telecine', 'looke',
+    'youtube', 'crunchyroll', 'discovery+', 'universal+'
+  ]);
+  function normalizePlatform(name) {
+    if (!name) return null;
+    const clean = String(name).trim();
+    if (!clean) return null;
+    return PLATFORM_CANONICAL[clean.toLowerCase()] || clean;
+  }
+  function platformColor(platform) {
+    return PLATFORM_COLORS[platform] || '#6d6391';
+  }
+  const tagsByMovieId = {}; // id do filme -> {platform, release, releaseDate, precision, auto, manual, local}
+
+  // ---- servidorzinho de streaming (o mesmo do Quero Assistir) ----
+  // Filme já lançado sem tag de streaming consulta o servidor do site
+  // (funçãozinha na Vercel, CORS liberado), que pesquisa onde o título
+  // passa no Brasil e devolve o streaming de assinatura — ou null,
+  // quando não há assinatura confirmada, ainda não lançou ou não achou.
+  // Só quem está logado consulta (é quem pode gravar a tag pra todo
+  // mundo); falha, timeout ou null = fica sem tag em silêncio, sem
+  // travar a tela nem avisar erro. Pra não perguntar de novo a cada
+  // abertura, a tentativa fica guardada neste aparelho por uns dias
+  // (uma por filme por sessão, no máximo) — passado o prazo, pergunta
+  // de novo, porque filme entra e sai de catálogo.
+  const STREAMING_API_URL = 'https://cinelist-app-seven.vercel.app/api/streaming';
+  const STREAMING_ATTEMPTS_KEY = 'cinelist-streaming-attempts';
+  // Varredura de preenchimento: nesta versão, ao abrir logado, todo
+  // filme já lançado que estiver sem tag de streaming é consultado de
+  // novo (TVmaze pra série, servidorzinho pra filme), ignorando as
+  // travas de tentativa guardadas antes — elas podem ser de antes do
+  // servidorzinho existir. A marca de versão abaixo é o que faz a
+  // varredura rodar uma vez nesta versão e não a cada abertura; pra
+  // varrer de novo no futuro, é só trocar a versão. Quem não achar
+  // streaming fica sem tag em silêncio e pode tentar de novo numa
+  // próxima abertura pelo preenchimento automático normal.
+  const STREAMING_SWEEP_VERSION = 'v2-servidorzinho';
+  const STREAMING_SWEEP_KEY = 'cinelist-streaming-sweep-version';
+  let streamingSweepDoneThisSession = false;
+  function streamingSweepPending() {
+    if (!currentUserId || streamingSweepDoneThisSession) return false;
+    try {
+      return localStorage.getItem(STREAMING_SWEEP_KEY) !== STREAMING_SWEEP_VERSION;
+    } catch (e) {
+      return true; // sem armazenamento: varre uma vez nesta sessão
+    }
+  }
+  const streamingAttemptedThisSession = new Set();
+  let streamingAttemptsCache = null; // chave -> quando pode tentar de novo (epoch ms)
+  function streamingAttemptKey(movie) {
+    return movie.id + '|' + posterKey(movie.title);
+  }
+  function streamingAttempts() {
+    if (streamingAttemptsCache) return streamingAttemptsCache;
+    streamingAttemptsCache = {};
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STREAMING_ATTEMPTS_KEY) || '{}');
+      if (parsed && typeof parsed === 'object') streamingAttemptsCache = parsed;
+    } catch (e) { /* sem armazenamento neste aparelho: vale a sessão */ }
+    return streamingAttemptsCache;
+  }
+  function streamingAttemptRecent(movie) {
+    const key = streamingAttemptKey(movie);
+    if (streamingAttemptedThisSession.has(key)) return true;
+    const retryAt = streamingAttempts()[key];
+    return typeof retryAt === 'number' && retryAt > Date.now();
+  }
+  function saveStreamingAttempts() {
+    try {
+      localStorage.setItem(STREAMING_ATTEMPTS_KEY,
+        JSON.stringify(streamingAttempts()));
+    } catch (e) { /* sem armazenamento neste aparelho: vale a sessão */ }
+  }
+  function markStreamingAttempt(movie, retryInDays) {
+    const key = streamingAttemptKey(movie);
+    streamingAttemptedThisSession.add(key);
+    if (!retryInDays) return;
+    const attempts = streamingAttempts();
+    const now = Date.now();
+    Object.keys(attempts).forEach(k => {
+      if (!(attempts[k] > now)) delete attempts[k]; // limpa as vencidas
+    });
+    attempts[key] = now + retryInDays * 24 * 60 * 60 * 1000;
+    saveStreamingAttempts();
+  }
+  // apaga a trava de tentativa desse filme (a varredura usa pra quem
+  // não achou streaming poder tentar de novo numa próxima abertura)
+  function clearStreamingAttempt(movie) {
+    const key = streamingAttemptKey(movie);
+    streamingAttemptedThisSession.delete(key);
+    const attempts = streamingAttempts();
+    if (key in attempts) {
+      delete attempts[key];
+      saveStreamingAttempts();
+    }
+  }
+  // esse filme está sem tag de streaming e já lançado (sem data de
+  // lançamento futura)? Só logado, sem tag feita na mão (quem
+  // preencheu/apagou na mão manda) — tag existente nunca é sobrescrita
+  // e ainda não lançado nem é consultado.
+  function movieMissingStreaming(movie) {
+    if (!currentUserId) return false;
+    const tags = tagsByMovieId[movie.id];
+    if (tags && (tags.platform || tags.manual)) return false;
+    if (tags && tags.release && !releasePassed(tags)) return false;
+    return true;
+  }
+  // vale consultar o servidorzinho pra esse filme no preenchimento
+  // automático normal? Além de estar sem tag, respeita a trava de uma
+  // tentativa por sessão/dias guardada neste aparelho.
+  function movieNeedsStreaming(movie) {
+    return movieMissingStreaming(movie) && !streamingAttemptRecent(movie);
+  }
+  // nome original e ano que a capa/metadados já descobriram ajudam o
+  // servidor a casar título traduzido ("A chegada" + Arrival + 2016)
+  function streamingHintFromCandidate(candidate, title) {
+    const hint = { original: null, year: null };
+    if (!candidate) return hint;
+    if (candidate.name && normalize(candidate.name) !== normalize(title)) {
+      hint.original = String(candidate.name).trim().slice(0, 120) || null;
+    }
+    const year = String(candidate.year || '').match(/\b(19|20)\d{2}\b/);
+    if (year) hint.year = year[0];
+    return hint;
+  }
+  function mergeStreamingHints(first, second) {
+    return {
+      original: first.original || second.original || null,
+      year: first.year || second.year || null
+    };
+  }
+  // pergunta ao servidorzinho, com o título exatamente como digitado;
+  // devolve o nome do streaming, null quando ele respondeu que não há
+  // assinatura confirmada, ou false quando a consulta falhou (rede,
+  // timeout, resposta estranha) — nunca lança erro pra tela
+  async function fetchStreamingPlatform(movie, hint, options) {
+    // na varredura, a consulta ignora as travas anteriores e não deixa
+    // trava nova: quem não achar streaming tenta de novo numa próxima
+    // abertura, pelo preenchimento automático normal
+    const sweep = !!(options && options.sweep);
+    if (sweep) clearStreamingAttempt(movie);
+    else markStreamingAttempt(movie); // uma tentativa por sessão, aconteça o que acontecer
+    const params = new URLSearchParams({ title: movie.title });
+    if (hint && hint.year) params.set('year', hint.year);
+    if (hint && hint.original) params.set('original', hint.original);
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 15000);
+    try {
+      const res = await fetch(STREAMING_API_URL + '?' + params, {
+        signal: ctrl.signal, headers: { accept: 'application/json' }
+      });
+      if (!res.ok) throw new Error('streaming ' + res.status);
+      const data = await res.json();
+      const platform = data && typeof data.platform === 'string'
+        ? normalizePlatform(data.platform.slice(0, 80)) : null;
+      // respondeu: sem assinatura hoje pode ter daqui a uns dias (e se
+      // achou, a tag gravada é quem manda; o prazo curto só cobre a
+      // gravação falhar)
+      if (!sweep) markStreamingAttempt(movie, platform ? 1 : 7);
+      return platform;
+    } catch (e) {
+      if (!sweep) markStreamingAttempt(movie, 1); // falhou: tenta de novo outro dia
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  const MONTHS_PT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const MONTHS_PT_FULL = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function formatRelease(iso, precision) {
+    const parts = String(iso || '').split('-').map(Number);
+    if (!parts[0]) return '';
+    if (precision === 'year' || !parts[1]) return String(parts[0]);
+    if (precision === 'month' || !parts[2]) return MONTHS_PT[parts[1] - 1] + ' ' + parts[0];
+    return parts[2] + ' ' + MONTHS_PT[parts[1] - 1] + ' ' + parts[0];
+  }
+  // entende a data escrita na mão: "3 fev 2027", "3 de fevereiro de 2027",
+  // "abr 2027", "abril de 2027", "03/02/2027", "2027-02-03" ou só "2027"
+  function parseReleaseText(text) {
+    const raw = normalize(text || '').trim().replace(/\s+/g, ' ');
+    if (!raw) return null;
+    let m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (m) return { iso: m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0'), precision: 'day' };
+    m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (m) return { iso: m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), precision: 'day' };
+    const monthIndex = name => {
+      const i = MONTHS_PT.indexOf(name.slice(0, 3));
+      if (i >= 0 && (name.length === 3 || MONTHS_PT_FULL[i].startsWith(name))) return i;
+      return MONTHS_PT_FULL.findIndex(full => normalize(full) === name);
+    };
+    m = raw.match(/^(\d{1,2})(?: de)? ([a-z]+)(?: de)? (\d{4})$/);
+    if (m && monthIndex(m[2]) >= 0) {
+      return { iso: m[3] + '-' + String(monthIndex(m[2]) + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0'), precision: 'day' };
+    }
+    m = raw.match(/^([a-z]+)(?: de)? (\d{4})$/);
+    if (m && monthIndex(m[1]) >= 0) {
+      return { iso: m[2] + '-' + String(monthIndex(m[1]) + 1).padStart(2, '0') + '-01', precision: 'month' };
+    }
+    m = raw.match(/^(\d{4})$/);
+    if (m) return { iso: m[1] + '-01-01', precision: 'year' };
+    return null;
+  }
+  // a data já passou? a tag some sozinha na exibição
+  function releasePassed(tags) {
+    let iso = tags.releaseDate, precision = tags.precision;
+    if (!iso) {
+      const parsed = parseReleaseText(tags.release);
+      if (!parsed) return false; // texto livre sem data entendível: mostra
+      iso = parsed.iso; precision = parsed.precision;
+    }
+    const parts = String(iso).split('-').map(Number);
+    const now = new Date();
+    if (precision === 'year') return parts[0] < now.getFullYear();
+    if (precision === 'month') {
+      return parts[0] < now.getFullYear() ||
+        (parts[0] === now.getFullYear() && parts[1] < now.getMonth() + 1);
+    }
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1) < today;
+  }
+  function makeTagsEl(movie) {
+    const tags = tagsByMovieId[movie.id];
+    if (!tags) return null;
+    const wrap = document.createElement('span');
+    wrap.className = 'movie-tags';
+    if (tags.platform) {
+      const pill = document.createElement('span');
+      pill.className = 'tag-platform';
+      pill.style.backgroundColor = platformColor(tags.platform);
+      pill.textContent = tags.platform;
+      wrap.appendChild(pill);
+    }
+    if (tags.release && !releasePassed(tags)) {
+      const pill = document.createElement('span');
+      pill.className = 'tag-release';
+      pill.innerHTML = ICON_CALENDAR;
+      pill.appendChild(document.createTextNode(tags.release));
+      wrap.appendChild(pill);
+    }
+    return wrap.children.length ? wrap : null;
+  }
+  function tagsPayload(tags) {
+    return JSON.stringify({
+      platform: tags.platform || null,
+      release: tags.release || null,
+      releaseDate: tags.releaseDate || null,
+      precision: tags.precision || null,
+      auto: !!tags.auto, manual: !!tags.manual
+    });
+  }
+  async function loadTags() {
+    if (!sb) return;
+    const { data, error } = await sb.from('activity_log')
+      .select('movie_id, action, new_value, created_at')
+      .in('action', ['tags_edited', 'title_edited'])
+      .order('created_at', { ascending: false })
+      .limit(1000);
+    if (error || !data) return; // sem acesso: ficam as tags achadas na hora
+    const fresh = {};
+    data.slice().reverse().forEach(entry => {
+      if (!entry.movie_id) return;
+      if (entry.action === 'title_edited') { delete fresh[entry.movie_id]; return; }
+      try {
+        const parsed = JSON.parse(entry.new_value || '');
+        if (parsed && ('platform' in parsed || 'release' in parsed)) {
+          fresh[entry.movie_id] = {
+            platform: typeof parsed.platform === 'string' && parsed.platform.length <= 80
+              ? normalizePlatform(parsed.platform) : null,
+            release: typeof parsed.release === 'string' && parsed.release.length <= 60
+              ? parsed.release : null,
+            releaseDate: /^\d{4}-\d{2}-\d{2}$/.test(parsed.releaseDate || '')
+              ? parsed.releaseDate : null,
+            precision: ['day', 'month', 'year'].includes(parsed.precision)
+              ? parsed.precision : null,
+            auto: !!parsed.auto, manual: !!parsed.manual
+          };
+        }
+      } catch (e) { /* registro sem tags guardadas */ }
+    });
+    // tags achadas na hora e ainda não gravadas (visitante) não somem
+    Object.keys(tagsByMovieId).forEach(id => {
+      if (tagsByMovieId[id].local && !(id in fresh)) fresh[id] = tagsByMovieId[id];
+    });
+    Object.keys(tagsByMovieId).forEach(id => delete tagsByMovieId[id]);
+    Object.assign(tagsByMovieId, fresh);
+  }
+
+  // o que a busca automática consegue saber das tags desse título.
+  // Com {manual:true} (botão "Procurar streaming" da edição), consulta
+  // o servidorzinho mesmo já tendo tag ou tentativa recente — a trava
+  // de uma tentativa por sessão/dias é só do preenchimento automático.
+  // Com {sweep:true} (varredura ao abrir), consulta todo filme já
+  // lançado sem tag de streaming ignorando as travas anteriores, mas
+  // continua sem sobrescrever tag manual/existente e sem consultar
+  // quem tem lançamento futuro.
+  async function computeAutoTags(movie, options) {
+    const manual = !!(options && options.manual);
+    const sweep = !!(options && options.sweep);
+    // nome recém-digitado na edição e ainda não salvo: a capa antiga
+    // não serve de dica, ela pode ser de outro filme
+    const freshTitle = !!(options && options.freshTitle);
+    const title = movie.title;
+    const s = await gatherPosterSources(title);
+    const auto = autoPickFromSources(s);
+    let platform = null;
+    if (s.tvmazeMatched && s.tvmazeShow) {
+      const raw = (s.tvmazeShow.webChannel && s.tvmazeShow.webChannel.name) ||
+        (s.tvmazeShow.network && s.tvmazeShow.network.name) || null;
+      if (raw && BR_PLATFORMS.has(raw.trim().toLowerCase())) {
+        platform = normalizePlatform(raw);
+      }
+    }
+    let release = null; // {iso, precision}
+    const now = new Date();
+    const todayIso = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0');
+    if (s.tvmazeMatched && s.tvmazeShow && s.tvmazeShow.premiered &&
+        s.tvmazeShow.premiered > todayIso) {
+      release = { iso: s.tvmazeShow.premiered, precision: 'day' };
+    }
+    if (!release && auto && auto.released) {
+      const iso = String(auto.released).slice(0, 10);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(iso) && iso > todayIso) {
+        release = { iso, precision: 'day' };
+      }
+    }
+    if (!release && auto && auto.year && Number(auto.year) > now.getFullYear()) {
+      release = { iso: auto.year + '-01-01', precision: 'year' };
+    }
+    if (!release) {
+      const wikiFuture = s.wikiFilms.find(f =>
+        f.year && Number(f.year) > now.getFullYear() && titlesMatch(f.title, s.query));
+      if (wikiFuture) release = { iso: wikiFuture.year + '-01-01', precision: 'year' };
+    }
+    // sem streaming do TVmaze e já lançado: pergunta ao servidorzinho
+    // do site (filme, e série como reserva), com o nome original e o
+    // ano que a capa escolhida/metadados já descobriram como dica
+    let streamingFailed = false;
+    if (!platform && !release &&
+        (manual ? !!currentUserId
+          : sweep ? movieMissingStreaming(movie)
+          : movieNeedsStreaming(movie))) {
+      const choiceHint = streamingHintFromCandidate(
+        !freshTitle && movie.id in posterChoiceByMovieId
+          ? posterChoiceByMovieId[movie.id] : null, title);
+      let hint = mergeStreamingHints(choiceHint, streamingHintFromCandidate(auto, title));
+      if ((!hint.original || !hint.year) && s.tvmazeMatched && s.tvmazeShow) {
+        hint = mergeStreamingHints(hint, streamingHintFromCandidate({
+          name: s.tvmazeShow.name,
+          year: String(s.tvmazeShow.premiered || '').slice(0, 4)
+        }, title));
+      }
+      if (!hint.year && s.year) hint.year = s.year;
+      const found = await fetchStreamingPlatform(movie, hint, { sweep });
+      if (found) platform = found;
+      else if (found === false) streamingFailed = true;
+    }
+    // identificação confiável e já lançado: mesmo sem tag nenhuma, vale
+    // guardar que já procurou, pra não buscar de novo a cada abertura
+    const confident = !!auto && !release && (auto.kind === 'Filme' || s.tvmazeMatched);
+    return {
+      platform,
+      release: release ? formatRelease(release.iso, release.precision) : null,
+      releaseDate: release ? release.iso : null,
+      precision: release ? release.precision : null,
+      auto: true, confident, streamingFailed
+    };
+  }
+
+  // ao abrir (e ao adicionar): filme sem capa escolhida ganha a capa
+  // automática, filme sem tags ganha as tags automáticas e filme sem
+  // tag de streaming consulta o TVmaze (série) e o servidorzinho
+  // (filme), em segundo plano, sem segurar a lista. Não sobrescreve
+  // escolha feita na mão nem o "sem capa" escolhido; visitante só vê,
+  // sem gravar nada. Na varredura desta versão (sweep), todo filme já
+  // lançado sem tag de streaming entra na fila ignorando as travas de
+  // tentativa anteriores e a de uma tentativa por sessão, pra ninguém
+  // precisar tocar filme por filme no botão "Procurar streaming".
+  const autoInfoAttempted = new Set();
+  let autoInfoRunning = false;
+  function autoInfoKey(movie) { return movie.id + '|' + posterKey(movie.title); }
+  function movieNeedsAutoInfo(movie) {
+    return (!(movie.id in posterChoiceByMovieId) ||
+      !(movie.id in tagsByMovieId) || movieNeedsStreaming(movie)) &&
+      !autoInfoAttempted.has(autoInfoKey(movie));
+  }
+  // devolve 1 quando preencheu (e gravou) a tag de streaming desse
+  // filme, pra varredura contar quantos foram; senão, 0
+  async function autoInfoForMovie(movie, options) {
+    const sweep = !!(options && options.sweep);
+    let changed = false;
+    let filledStreaming = 0;
+    if (!(movie.id in posterChoiceByMovieId)) {
+      const found = await findPoster(movie.title);
+      if (found && currentUserId && !(movie.id in posterChoiceByMovieId) &&
+          allMoviesCache.some(m => m.id === movie.id)) {
+        posterChoiceByMovieId[movie.id] = found;
+        changed = true;
+        await logAction('poster_auto', movie.id, movie.title, null,
+          coverChoicePayload(found, true));
+        posterChoiceByMovieId[movie.id] = found; // sincronização no meio não apaga
+      }
+    }
+    if (!(movie.id in tagsByMovieId)) {
+      const result = await computeAutoTags(movie, { sweep });
+      // ainda não lançou: não inventa streaming, guarda só a data
+      const platform = result && !result.release ? result.platform : null;
+      if (result && (platform || result.release || result.confident) &&
+          !(movie.id in tagsByMovieId) &&
+          allMoviesCache.some(m => m.id === movie.id)) {
+        const tags = {
+          platform, release: result.release,
+          releaseDate: result.releaseDate, precision: result.precision,
+          auto: true, local: !currentUserId
+        };
+        tagsByMovieId[movie.id] = tags;
+        changed = true;
+        if (currentUserId) {
+          const saved = await logAction('tags_edited', movie.id, movie.title,
+            null, tagsPayload(tags));
+          if (saved) {
+            delete tags.local;
+            if (platform) filledStreaming = 1;
+          } else tags.local = true;
+          tagsByMovieId[movie.id] = tags;
+        }
+      }
+    } else if (sweep ? movieMissingStreaming(movie) : movieNeedsStreaming(movie)) {
+      // já tem tags guardadas, mas sem streaming (registro de antes do
+      // servidorzinho, ou lançamento que já passou): procura de novo —
+      // TVmaze pra série, servidorzinho pra filme, com o nome original
+      // e o ano da capa como dica — e completa a tag, sem mexer no
+      // resto. Tag feita na mão ou já existente nunca é sobrescrita —
+      // a conferência se repete depois da consulta, porque alguém pode
+      // ter preenchido enquanto ela acontecia. Não achou ou falhou:
+      // fica sem tag em silêncio e tenta de novo numa próxima abertura.
+      const result = await computeAutoTags(movie, { sweep });
+      const current = tagsByMovieId[movie.id];
+      const stillMissing = current && !current.platform && !current.manual &&
+        !(current.release && !releasePassed(current)) &&
+        allMoviesCache.some(m => m.id === movie.id);
+      if (stillMissing && result.platform && !result.release) {
+        const tags = {
+          platform: result.platform, release: current.release || null,
+          releaseDate: current.releaseDate || null,
+          precision: current.precision || null,
+          auto: true, local: true
+        };
+        tagsByMovieId[movie.id] = tags;
+        changed = true;
+        const saved = await logAction('tags_edited', movie.id, movie.title,
+          null, tagsPayload(tags));
+        if (saved) {
+          delete tags.local;
+          filledStreaming = 1;
+        }
+        tagsByMovieId[movie.id] = tags; // sincronização no meio não apaga
+      } else if (stillMissing && result.release) {
+        // a busca descobriu que ainda não lançou: guarda a data (sem
+        // inventar streaming) pra não consultar de novo até ela passar
+        const tags = {
+          platform: null, release: result.release,
+          releaseDate: result.releaseDate, precision: result.precision,
+          auto: true, local: true
+        };
+        tagsByMovieId[movie.id] = tags;
+        changed = true;
+        const saved = await logAction('tags_edited', movie.id, movie.title,
+          null, tagsPayload(tags));
+        if (saved) delete tags.local;
+        tagsByMovieId[movie.id] = tags; // sincronização no meio não apaga
+      }
+    }
+    if (changed) {
+      renderLists();
+      if (currentTab === 'ranking') renderTopList();
+      const open = allMoviesCache.find(m => m.id === currentDetailMovieId);
+      if (open && open.id === movie.id && !detailModal.classList.contains('hidden')) {
+        renderDetailModal(open);
+      }
+      if (drawnMovie && drawnMovie.id === movie.id &&
+          !drawModal.classList.contains('hidden')) {
+        renderDrawTags(movie);
+      }
+    }
+    return filledStreaming;
+  }
+  // fim da varredura: guarda a marca da versão pra ela não rodar de
+  // novo na próxima abertura e avisa uma vez só, se preencheu algum.
+  // Se a pessoa saiu da conta no meio, não marca: a varredura roda de
+  // novo no próximo login, só pros que ainda estiverem sem tag.
+  function finishStreamingSweep(filled) {
+    if (!currentUserId) return;
+    streamingSweepDoneThisSession = true;
+    try {
+      localStorage.setItem(STREAMING_SWEEP_KEY, STREAMING_SWEEP_VERSION);
+    } catch (e) { /* sem armazenamento: vale a marca desta sessão */ }
+    if (filled > 0) {
+      showToast(filled === 1
+        ? 'Coloquei o streaming de 1 filme ✓'
+        : 'Coloquei o streaming de ' + filled + ' filmes ✓');
+    }
+  }
+  async function ensureAutoInfo() {
+    if (autoInfoRunning || !sb) return;
+    const sweep = streamingSweepPending();
+    const queue = allMoviesCache.filter(movie =>
+      movieNeedsAutoInfo(movie) || (sweep && movieMissingStreaming(movie)));
+    if (!queue.length) {
+      if (sweep) finishStreamingSweep(0);
+      return;
+    }
+    autoInfoRunning = true;
+    let filledStreaming = 0;
+    try {
+      let index = 0;
+      const worker = async () => {
+        while (index < queue.length) {
+          const movie = queue[index++];
+          autoInfoAttempted.add(autoInfoKey(movie));
+          try {
+            // soma depois do await: com dois trabalhadores ao mesmo
+            // tempo, somar direto no await perde uma das contagens
+            const filled = await autoInfoForMovie(movie, { sweep }) || 0;
+            filledStreaming += filled;
+          } catch (e) { /* tenta na próxima abertura */ }
+        }
+      };
+      // varredura com concorrência baixa, em segundo plano, pra não
+      // travar a tela nem martelar o servidorzinho
+      const workers = Math.min(sweep ? 2 : 3, queue.length);
+      await Promise.all(Array.from({ length: workers }, () => worker()));
+    } finally {
+      autoInfoRunning = false;
+    }
+    if (sweep) finishStreamingSweep(filledStreaming);
+    if (allMoviesCache.some(movieNeedsAutoInfo)) ensureAutoInfo();
+  }
+
   function formatDate(iso) {
     if (!iso) return '';
     return new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' });
@@ -1877,7 +2853,13 @@
     updateHeader();
     renderProfile();
     const identity = currentUserId || null;
-    if (channelsIdentity !== undefined && channelsIdentity !== identity) teardownChannels();
+    if (channelsIdentity !== undefined && channelsIdentity !== identity) {
+      teardownChannels();
+      autoInfoAttempted.clear();
+      Object.keys(tagsByMovieId).forEach(id => {
+        if (tagsByMovieId[id].local) delete tagsByMovieId[id];
+      });
+    }
     channelsIdentity = identity;
     loadMovies();
     if (!sb) return;
@@ -2019,29 +3001,55 @@
   }
 
   // ---- baixar o aplicativo (mesmo esquema do site do sítio) ----
-  // Android/Chrome: abre a telinha de instalar de verdade
-  // (beforeinstallprompt). iPhone: mostra o passo a passo, porque a
-  // Apple não deixa instalar direto. Depois de instalar, o botão some:
-  // na hora que a pessoa aceita, quando abre pelo ícone do app
-  // (standalone/TWA) e quando volta pelo navegador já tendo o app
-  // instalado (getInstalledRelatedApps, que no site publicado usa o
-  // related_applications do manifest). Aqui na cópia do chat não tem
-  // manifest, então o toque mostra as instruções; no site, com a parte
-  // instalável publicada, o mesmo botão instala de verdade.
+  // Aparece na aba Perfil logado E deslogado (o botão fica fora dos
+  // cartões de membro/visitante e esta lógica não olha a conta), pra
+  // galera baixar antes de entrar. Nunca fica visível e morto: se o
+  // navegador oferecer o prompt de instalação (beforeinstallprompt),
+  // o toque abre o prompt de verdade; sem prompt, o toque mostra as
+  // instruções curtas da plataforma. Dentro da cópia do chat no Muse
+  // não dá pra instalar direto (sem manifest e dentro do aplicativo),
+  // então lá as instruções mandam abrir o link do site no navegador.
+  // Depois de instalar, o botão some: na hora que a pessoa aceita, no
+  // evento appinstalled, quando abre pelo ícone do app
+  // (display-mode standalone / navigator.standalone / TWA) e quando
+  // volta pelo navegador já tendo o app instalado
+  // (getInstalledRelatedApps, que no site publicado usa o
+  // related_applications do manifest).
   (function setupInstallButton() {
-    const standalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.matchMedia('(display-mode: minimal-ui)').matches ||
-      window.matchMedia('(display-mode: fullscreen)').matches ||
-      window.navigator.standalone === true ||
-      document.referrer.indexOf('android-app://') === 0;
-    if (standalone) return; // já abriu pelo app: botão nem aparece
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    const SITE_URL = 'https://cinelist-app-seven.vercel.app';
+    const SITE_HOST = 'cinelist-app-seven.vercel.app';
+    const ua = navigator.userAgent || '';
+    const isIOS = /iphone|ipad|ipod/i.test(ua) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isIOSSafari = isIOS && /safari/i.test(ua) &&
+      !/crios|fxios|edgios|opios/i.test(ua);
+    const isAndroid = /android/i.test(ua);
+    // cópia do chat: embutida num quadro ou fora do endereço do site
+    let embedded = false;
+    try { embedded = window.self !== window.top; } catch (e) { embedded = true; }
+    const inChatCopy = embedded || window.location.hostname !== SITE_HOST;
     let deferredInstall = null;
+    let installGone = false; // já instalou/abriu pelo app: não volta nesta visita
     function hideInstall() {
+      installGone = true;
       btnInstall.classList.add('hidden');
       installInstructions.classList.add('hidden');
+      btnInstall.setAttribute('aria-expanded', 'false');
+    }
+    function showInstall() {
+      if (!installGone) btnInstall.classList.remove('hidden');
+    }
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: minimal-ui)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true ||
+        document.referrer.indexOf('android-app://') === 0;
+    }
+    if (isStandalone()) hideInstall(); // já abriu pelo app: botão nem aparece
+    const standaloneQuery = window.matchMedia('(display-mode: standalone)');
+    if (standaloneQuery.addEventListener) {
+      standaloneQuery.addEventListener('change', e => { if (e.matches) hideInstall(); });
     }
     function alreadyInstalled() {
       if (!navigator.getInstalledRelatedApps) return Promise.resolve(false);
@@ -2049,35 +3057,86 @@
         .then(apps => !!(apps && apps.length))
         .catch(() => false);
     }
+    function checkAlreadyInstalled() {
+      return alreadyInstalled().then(installed => {
+        if (installed) hideInstall();
+        return installed;
+      });
+    }
     // só mostra depois de conferir se o app já está instalado
-    // (com um limite de espera pra o botão não demorar a aparecer)
+    // (com um limite de espera pra o botão não demorar a aparecer;
+    // se a conferência responder "já tem" depois do limite, some)
     Promise.race([
-      alreadyInstalled(),
+      checkAlreadyInstalled(),
       new Promise(resolve => setTimeout(() => resolve(false), 900))
-    ]).then(installed => { if (!installed) btnInstall.classList.remove('hidden'); });
+    ]).then(installed => { if (!installed) showInstall(); });
+    // instalou por fora e voltou pra cá: confere de novo e some
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkAlreadyInstalled();
+    });
+    window.addEventListener('pageshow', checkAlreadyInstalled);
     window.addEventListener('beforeinstallprompt', e => {
       e.preventDefault();
       deferredInstall = e;
-      alreadyInstalled().then(installed => {
-        if (installed) hideInstall();
-        else btnInstall.classList.remove('hidden');
-      });
+      checkAlreadyInstalled().then(installed => { if (!installed) showInstall(); });
     });
+    function installInstructionsHTML() {
+      if (inChatCopy) {
+        return 'Aqui dentro do chat não dá pra instalar direto. Abre ' +
+          '<a href="' + SITE_URL + '" target="_blank" rel="noopener"><strong>cinelist-app-seven.vercel.app</strong></a> ' +
+          'no navegador do celular, vai na aba <strong>Perfil</strong> e toca em ' +
+          '<strong>Baixar o aplicativo</strong> — dá pra baixar antes de entrar na conta.';
+      }
+      if (isIOS && !isIOSSafari) {
+        return 'Pra baixar no iPhone: abre este mesmo endereço no <strong>Safari</strong>, ' +
+          'toca em <strong>Compartilhar</strong> (o quadradinho com a seta pra cima), depois em ' +
+          '<strong>Adicionar à Tela de Início</strong> e confirma em <strong>Adicionar</strong>.';
+      }
+      if (isIOS) {
+        return 'Pra baixar no iPhone: toca em <strong>Compartilhar</strong> no Safari ' +
+          '(o quadradinho com a seta pra cima), depois em <strong>Adicionar à Tela de Início</strong> ' +
+          'e confirma em <strong>Adicionar</strong>.';
+      }
+      if (isAndroid) {
+        return 'Pra baixar no Android: toca no menu <strong>⋮</strong> do Chrome, depois em ' +
+          '<strong>Instalar aplicativo</strong> (ou <strong>Adicionar à tela inicial</strong>) e confirma.';
+      }
+      return 'Pra baixar: abre o menu do navegador (ou o ícone de instalar na barra de endereço) ' +
+        'e escolhe <strong>Instalar aplicativo</strong>. No celular, abre este mesmo endereço, ' +
+        'vai na aba <strong>Perfil</strong> e toca em <strong>Baixar o aplicativo</strong>.';
+    }
+    function showInstructions(forceShow) {
+      installInstructions.innerHTML = installInstructionsHTML();
+      if (forceShow) installInstructions.classList.remove('hidden');
+      else installInstructions.classList.toggle('hidden');
+      btnInstall.setAttribute('aria-expanded',
+        installInstructions.classList.contains('hidden') ? 'false' : 'true');
+    }
     btnInstall.addEventListener('click', () => {
       if (deferredInstall) {
         const promptEvent = deferredInstall;
         deferredInstall = null;
-        const showInstallPrompt = promptEvent.prompt.bind(promptEvent);
-        showInstallPrompt();
-        promptEvent.userChoice.then(choice => {
-          if (choice.outcome === 'accepted') hideInstall(); // baixou: some na hora
-        }).catch(() => {});
+        installInstructions.classList.add('hidden');
+        btnInstall.setAttribute('aria-expanded', 'false');
+        let promptResult;
+        try {
+          const showInstallPrompt = promptEvent.prompt.bind(promptEvent);
+          promptResult = showInstallPrompt();
+        } catch (e) {
+          showInstructions(true); // prompt falhou: instruções, nunca botão morto
+          return;
+        }
+        if (promptResult && promptResult.catch) {
+          promptResult.catch(() => showInstructions(true));
+        }
+        if (promptEvent.userChoice) {
+          promptEvent.userChoice.then(choice => {
+            if (choice.outcome === 'accepted') hideInstall(); // baixou: some na hora
+          }).catch(() => {});
+        }
         return;
       }
-      installInstructions.innerHTML = isIOS
-        ? 'Pra baixar no iPhone: toca no botão <strong>Compartilhar</strong> do Safari (o quadradinho com a seta pra cima), depois em <strong>Adicionar à Tela de Início</strong> e confirma em <strong>Adicionar</strong>.'
-        : 'Pra baixar: toca nos <strong>três pontinhos</strong> do navegador, depois em <strong>Instalar aplicativo</strong> (ou <strong>Adicionar à tela inicial</strong>) e confirma.';
-      installInstructions.classList.toggle('hidden');
+      showInstructions(false);
     });
     window.addEventListener('appinstalled', hideInstall);
   })();
@@ -2716,15 +3775,19 @@
     return true;
   }
 
-  // ---- adicionar / editar filme: nome -> escolher a capa -> enviar ----
-  // A mesma tela de escolha serve pros dois. Confirmou e salvou, a folha
-  // fecha na hora e volta pra lista (na edição, fecha também o detalhe
-  // que ficou atrás), com o filme destacado e o aviso de que foi — sem
-  // precisar sair no X. O nome salvo é sempre o que a pessoa escreveu;
-  // escolher outra capa não mexe no título.
+  // ---- adicionar filme (nome -> capa) e editar filme (tudo numa tela) ----
+  // Adicionar segue em duas etapas; editar, pelo lapiszinho do detalhe,
+  // abre os ajustes agrupados de uma vez: nome, capa em grade rolável e
+  // streaming/lançamento com o botão de procurar, um Salvar só. O
+  // detalhe em si é só informativo, sem campo nenhum. Confirmou e
+  // salvou, a folha fecha na hora e volta pra lista (na edição, fecha
+  // também o detalhe que ficou atrás), com o filme destacado e o aviso
+  // de que foi — sem precisar sair no X. O nome salvo é sempre o que a
+  // pessoa escreveu; escolher outra capa não mexe no título.
   let justAddedMovieId = null, justAddedAt = 0;
   let coverFlow = null; // {mode:'add'|'edit', movieId, oldTitle, title, candidates, selected, sending}
   let coverSearchToken = 0;
+  let editCoverSearchTimer = null; // busca capas de novo quando o nome muda na edição
 
   const coverUIs = {
     add: {
@@ -2732,20 +3795,23 @@
       stepName: addStepName, stepCover: addStepCover,
       forTitle: coverForTitle, status: coverStatus, grid: coverGrid,
       noCover: btnNoCover, noCoverInitial: noCoverInitial,
-      note: coverNote, confirm: btnCoverConfirm
+      note: coverNote, confirm: btnCoverConfirm,
+      linkInput: inputCoverLink, linkBtn: btnCoverLink, linkError: coverLinkError
     },
     edit: {
       modal: editModal, input: inputEditMovie,
-      stepName: editStepName, stepCover: editStepCover,
-      forTitle: editCoverForTitle, status: editCoverStatus, grid: editCoverGrid,
+      stepName: null, stepCover: null, // edição é uma tela só, sem etapas
+      forTitle: null, status: editCoverStatus, grid: editCoverGrid,
       noCover: btnEditNoCover, noCoverInitial: editNoCoverInitial,
-      note: editCoverNote, confirm: btnEditCoverConfirm
+      note: null, confirm: btnEditCoverConfirm,
+      linkInput: inputEditCoverLink, linkBtn: btnEditCoverLink, linkError: editCoverLinkError
     }
   };
   function coverUI() { return coverUIs[coverFlow.mode]; }
 
   function showCoverStep(step) {
     const ui = coverUI();
+    if (!ui.stepName || !ui.stepCover) return; // edição não tem etapas
     ui.stepName.classList.toggle('hidden', step !== 'name');
     ui.stepCover.classList.toggle('hidden', step !== 'cover');
   }
@@ -2760,14 +3826,45 @@
   function openEditModal(movie) {
     if (!requireLogin()) return;
     coverSearchToken++;
-    coverFlow = { mode: 'edit', movieId: movie.id, oldTitle: movie.title, title: movie.title, candidates: [], selected: null, sending: false };
+    // a capa que já é do filme vem marcada desde a abertura (ou o "sem
+    // capa" escolhido): dá pra mexer só no streaming e salvar sem
+    // esperar a grade de capas carregar
+    let selected = null;
+    if (movie.id in posterChoiceByMovieId) {
+      const current = posterChoiceByMovieId[movie.id];
+      selected = current === null ? 'none' : current;
+    } else if (posterCache[posterKey(movie.title)]) {
+      selected = posterCache[posterKey(movie.title)];
+    }
+    const tags = tagsByMovieId[movie.id] || {};
+    coverFlow = {
+      mode: 'edit', movieId: movie.id, oldTitle: movie.title,
+      title: movie.title, candidates: [], selected,
+      coverTouched: false, coverSearchTitle: '', sending: false,
+      // o que os campos mostravam ao abrir: se a pessoa não mexer
+      // neles, salvar não apaga tag que a varredura/outra pessoa
+      // preencheu enquanto a edição estava aberta
+      initialPlatform: tags.platform || null,
+      initialRelease: tags.release || null
+    };
     inputEditMovie.value = movie.title;
-    showCoverStep('name');
+    inputEditPlatform.value = tags.platform || '';
+    inputEditRelease.value = tags.release || '';
+    paintSearchStreamingBtn(movie.id);
+    inputEditCoverLink.value = '';
+    editCoverLinkError.classList.add('hidden');
+    editCoverStatus.textContent = 'Buscando fotos…';
+    editCoverGrid.innerHTML = '<div class="cover-skeleton"></div>'.repeat(6);
+    editNoCoverInitial.textContent = initialOf(movie.title);
+    editNoCoverInitial.setAttribute('style', posterStyle(movie.title));
+    updateCoverConfirm();
+    editModal.querySelector('.sheet-scroll').scrollTop = 0;
     editModal.classList.remove('hidden');
-    setTimeout(() => { inputEditMovie.focus(); inputEditMovie.select(); }, 60);
+    goToCoverStep(); // grade de capas carrega em segundo plano
   }
   function closeCoverModal() {
     if (!coverFlow || coverFlow.sending) return; // enviando: não fecha no meio
+    clearTimeout(editCoverSearchTimer);
     coverSearchToken++;
     const ui = coverUI();
     ui.modal.classList.add('hidden');
@@ -2785,17 +3882,34 @@
   $('btn-add-close').addEventListener('click', closeCoverModal);
   addModal.addEventListener('click', e => { if (e.target === addModal) closeCoverModal(); });
   $('btn-cover-back').addEventListener('click', backToNameStep);
-  btnNoCover.addEventListener('click', () => selectCover('none'));
+  btnNoCover.addEventListener('click', () => selectCover('none', true));
   btnAdd.addEventListener('click', goToCoverStep);
   inputMovie.addEventListener('keydown', e => { if (e.key === 'Enter') goToCoverStep(); });
   btnCoverConfirm.addEventListener('click', confirmCoverChoice);
+  btnCoverLink.addEventListener('click', useCoverLink);
+  inputCoverLink.addEventListener('keydown', e => { if (e.key === 'Enter') useCoverLink(); });
   $('btn-edit-close').addEventListener('click', closeCoverModal);
   editModal.addEventListener('click', e => { if (e.target === editModal) closeCoverModal(); });
-  $('btn-edit-cover-back').addEventListener('click', backToNameStep);
-  btnEditNoCover.addEventListener('click', () => selectCover('none'));
-  btnEditNext.addEventListener('click', goToCoverStep);
-  inputEditMovie.addEventListener('keydown', e => { if (e.key === 'Enter') goToCoverStep(); });
+  btnEditNoCover.addEventListener('click', () => selectCover('none', true));
+  // mudou o nome na edição: a grade de capas procura de novo sozinha,
+  // sem botão extra; capa escolhida na mão não é trocada por isso
+  inputEditMovie.addEventListener('input', () => {
+    if (!coverFlow || coverFlow.mode !== 'edit' || coverFlow.sending) return;
+    clearTimeout(editCoverSearchTimer);
+    editCoverSearchTimer = setTimeout(() => {
+      const title = inputEditMovie.value.trim();
+      if (title && coverFlow && coverFlow.mode === 'edit' &&
+          title !== coverFlow.coverSearchTitle) {
+        goToCoverStep();
+      }
+    }, 700);
+  });
+  inputEditMovie.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { clearTimeout(editCoverSearchTimer); goToCoverStep(); }
+  });
   btnEditCoverConfirm.addEventListener('click', confirmCoverChoice);
+  btnEditCoverLink.addEventListener('click', useCoverLink);
+  inputEditCoverLink.addEventListener('keydown', e => { if (e.key === 'Enter') useCoverLink(); });
   btnEditDetailTitle.addEventListener('click', () => {
     const movie = allMoviesCache.find(m => m.id === currentDetailMovieId);
     if (movie) openEditModal(movie);
@@ -2827,31 +3941,42 @@
   function updateCoverConfirm() {
     if (!coverFlow) return;
     const flow = coverFlow, ui = coverUI();
-    ui.grid.querySelectorAll('.cover-option').forEach((el, i) => {
-      const isSelected = flow.selected === flow.candidates[i];
+    ui.grid.querySelectorAll('.cover-option').forEach(el => {
+      const isSelected = flow.selected === el._candidate;
       el.classList.toggle('selected', isSelected);
       el.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     });
     ui.noCover.classList.toggle('selected', flow.selected === 'none');
     ui.noCover.setAttribute('aria-pressed', flow.selected === 'none' ? 'true' : 'false');
     if (flow.sending) return;
+    if (flow.mode === 'edit' && searchingStreamingIds.has(flow.movieId)) {
+      ui.confirm.disabled = true; // espera a procura de streaming terminar
+      ui.confirm.textContent = 'Salvar';
+      return;
+    }
     if (!flow.selected) {
       ui.confirm.disabled = true;
-      ui.confirm.textContent = 'Escolhe uma capa pra continuar';
-      ui.note.classList.add('hidden');
+      ui.confirm.textContent = flow.mode === 'add'
+        ? 'Escolhe uma capa pra continuar'
+        : 'Escolhe uma capa pra salvar';
+      if (ui.note) ui.note.classList.add('hidden');
       return;
     }
     ui.confirm.disabled = false;
+    // na edição, um Salvar só pra tudo (nome, capa e tags)
     ui.confirm.textContent = flow.mode === 'add'
       ? (flow.selected === 'none' ? 'Adicionar sem capa' : 'Adicionar com essa capa')
-      : (flow.selected === 'none' ? 'Salvar sem capa' : 'Salvar com essa capa');
-    ui.note.textContent = 'O nome fica “' + flow.title + '”, do jeitinho que você escreveu' +
-      (flow.selected === 'none' ? ', sem capa.' : ' — só a capa é essa aí.');
-    ui.note.classList.remove('hidden');
+      : 'Salvar';
+    if (ui.note) {
+      ui.note.textContent = 'O nome fica “' + flow.title + '”, do jeitinho que você escreveu' +
+        (flow.selected === 'none' ? ', sem capa.' : ' — só a capa é essa aí.');
+      ui.note.classList.remove('hidden');
+    }
   }
-  function selectCover(choice) {
+  function selectCover(choice, byUser) {
     if (!coverFlow || coverFlow.sending) return;
     coverFlow.selected = choice;
+    if (byUser) coverFlow.coverTouched = true;
     updateCoverConfirm();
   }
   function renderCoverOptions() {
@@ -2861,14 +3986,50 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'cover-option';
+      btn._candidate = candidate;
+      btn.title = (candidate.name || flow.title) +
+        (candidate.year ? ' (' + candidate.year + ')' : '');
+      btn.setAttribute('aria-label', 'Usar esta capa: ' + (candidate.name || flow.title) +
+        (candidate.current ? ' (capa atual)' : ''));
       const poster = document.createElement('span');
       poster.className = 'poster cover-poster';
       poster.setAttribute('style', posterStyle(candidate.name || flow.title));
       poster.textContent = initialOf(candidate.name || flow.title);
       const img = document.createElement('img');
       img.alt = 'Capa de ' + (candidate.name || flow.title);
+      img.loading = 'lazy';
+      // imagem que não carrega: tenta o tamanho menor da mesma capa e,
+      // se também falhar, a opção some da grade — nada de placeholder
+      // com a inicial ocupando o lugar de uma capa que não existe
+      let triedOriginal = false;
+      const dropOption = () => {
+        if (coverFlow !== flow) return;
+        const idx = flow.candidates.indexOf(candidate);
+        if (idx === -1) return;
+        flow.candidates.splice(idx, 1);
+        btn.remove();
+        if (flow.selected === candidate) {
+          flow.selected = flow.coverTouched
+            ? null
+            : (flow.candidates[0] || 'none');
+        }
+        if (!flow.candidates.length) {
+          ui.status.textContent = 'Não achei foto desse título. Cola um link ali em cima ou deixa sem capa.';
+        }
+        updateCoverConfirm();
+      };
+      img.addEventListener('error', () => {
+        if (!triedOriginal && img.src !== candidate.url) {
+          triedOriginal = true;
+          img.src = candidate.url;
+          return;
+        }
+        dropOption();
+      });
+      img.addEventListener('load', () => {
+        if (img.naturalWidth > 0 && img.naturalWidth < 10) dropOption();
+      });
       img.src = candidate.url.replace('/poster/small/', '/poster/medium/');
-      img.addEventListener('error', () => { img.remove(); poster.classList.remove('has-img'); });
       poster.appendChild(img);
       poster.classList.add('has-img');
       const zoom = document.createElement('span');
@@ -2883,88 +4044,180 @@
       if (candidate.current || candidate.recommended) {
         const badge = document.createElement('span');
         badge.className = 'cover-badge';
-        badge.textContent = candidate.current ? 'capa atual' : 'sugerida';
+        badge.textContent = candidate.current ? 'Atual' : 'Sugerida';
         btn.appendChild(badge);
       }
       const check = document.createElement('span');
       check.className = 'cover-check';
       check.textContent = '✓';
       btn.appendChild(check);
+      const strip = document.createElement('span');
+      strip.className = 'cover-label-strip';
       const name = document.createElement('span');
       name.className = 'cover-name';
       name.textContent = candidate.name || flow.title;
-      btn.appendChild(name);
+      strip.appendChild(name);
       const meta = document.createElement('span');
       meta.className = 'cover-meta';
-      meta.textContent = [candidate.year, candidate.kind].filter(Boolean).join(' · ') || 'ano não informado';
-      btn.appendChild(meta);
-      btn.addEventListener('click', () => selectCover(candidate));
+      meta.textContent = [candidate.year,
+        candidate.label && candidate.label !== 'Pôster'
+          ? candidate.label : candidate.kind]
+        .filter(Boolean).join(' · ') || 'Pôster';
+      strip.appendChild(meta);
+      btn.appendChild(strip);
+      btn.addEventListener('click', () => selectCover(candidate, true));
       ui.grid.appendChild(btn);
     });
     updateCoverConfirm();
   }
 
+  // colar link de uma imagem: confere o link e se a foto carrega mesmo;
+  // se não carregar, avisa sem fechar a tela. Carregou, ela entra na
+  // grade já escolhida e salva do mesmo jeito que as outras capas.
+  let checkingCoverLink = false;
+  function useCoverLink() {
+    if (!coverFlow || coverFlow.sending || checkingCoverLink) return;
+    const flow = coverFlow, ui = coverUI();
+    const url = ui.linkInput.value.trim();
+    const showError = msg => {
+      ui.linkError.textContent = msg;
+      ui.linkError.classList.remove('hidden');
+    };
+    ui.linkError.classList.add('hidden');
+    if (!url) { showError('Cola o link da imagem primeiro.'); ui.linkInput.focus(); return; }
+    if (!/^https?:\/\//i.test(url) || !isAllowedPosterUrl(url)) {
+      showError('Esse link não parece válido. Ele precisa começar com http e abrir a foto direto.');
+      return;
+    }
+    checkingCoverLink = true;
+    ui.linkBtn.disabled = true;
+    ui.linkBtn.textContent = 'Conferindo…';
+    const img = new Image();
+    let settled = false;
+    const finish = ok => {
+      if (settled) return;
+      settled = true;
+      checkingCoverLink = false;
+      ui.linkBtn.disabled = false;
+      ui.linkBtn.textContent = 'Usar';
+      if (coverFlow !== flow) return;
+      if (!ok) {
+        showError('Não consegui carregar essa imagem. Confere se o link abre a foto direto (não a página) e tenta de novo.');
+        return;
+      }
+      const candidate = {
+        id: '', url, name: ui.input.value.trim() || flow.title,
+        year: '', kind: '', label: 'Link colado', fromLink: true
+      };
+      flow.candidates = [candidate].concat(
+        flow.candidates.filter(c => !c.fromLink && c.url !== url));
+      ui.linkInput.value = '';
+      ui.status.textContent = 'Capa do link pronta. Confirma aí embaixo pra ' +
+        (flow.mode === 'add' ? 'adicionar' : 'salvar') + ' com ela.';
+      renderCoverOptions();
+      selectCover(candidate, true);
+    };
+    img.onload = () => finish(img.naturalWidth > 0);
+    img.onerror = () => finish(false);
+    setTimeout(() => finish(false), 9000);
+    img.src = url;
+  }
+
+  // busca as capas do nome digitado e monta a grade. No adicionar, é a
+  // segunda etapa; na edição, roda ao abrir e de novo quando o nome
+  // muda, sem esconder o resto dos ajustes nem trocar capa escolhida
+  // na mão.
   async function goToCoverStep() {
     if (!coverFlow || coverFlow.sending) return;
     const flow = coverFlow, ui = coverUI();
     const title = ui.input.value.trim();
-    if (!title) { showToast('Escreve o nome do filme primeiro.'); ui.input.focus(); return; }
+    if (!title) {
+      if (flow.mode === 'add') { showToast('Escreve o nome do filme primeiro.'); ui.input.focus(); }
+      return;
+    }
     if (!requireLogin()) return;
+    if (flow.mode === 'edit' && title === flow.coverSearchTitle &&
+        flow.candidates.length) return; // grade já é desse nome
     flow.title = title;
-    flow.candidates = [];
-    flow.selected = null;
-    ui.forTitle.textContent = '“' + title + '”';
+    flow.coverSearchTitle = title;
+    if (flow.mode === 'add') {
+      flow.candidates = [];
+      flow.selected = null;
+      flow.coverTouched = false;
+      ui.linkInput.value = '';
+      ui.linkError.classList.add('hidden');
+      showCoverStep('cover');
+      ui.grid.innerHTML = '<div class="cover-skeleton"></div>'.repeat(6);
+    }
+    if (ui.forTitle) ui.forTitle.textContent = '“' + title + '”';
     ui.noCoverInitial.textContent = initialOf(title);
     ui.noCoverInitial.setAttribute('style', posterStyle(title));
-    showCoverStep('cover');
-    ui.status.textContent = 'Procurando as capas de “' + title + '”…';
-    ui.grid.innerHTML =
-      '<div class="cover-skeleton"></div><div class="cover-skeleton"></div><div class="cover-skeleton"></div>';
+    ui.status.textContent = 'Buscando fotos…';
     updateCoverConfirm();
     const token = ++coverSearchToken;
-    const candidates = await findPosterCandidates(title);
+    let hint = null;
+    if (flow.mode === 'edit' && posterKey(title) === posterKey(flow.oldTitle)) {
+      if (flow.movieId in posterChoiceByMovieId) {
+        hint = posterChoiceByMovieId[flow.movieId] || null;
+      } else if (posterCache[posterKey(flow.oldTitle)]) {
+        hint = posterCache[posterKey(flow.oldTitle)];
+      }
+    }
+    const candidates = await findPosterCandidates(title, hint);
     if (token !== coverSearchToken || coverFlow !== flow || ui.modal.classList.contains('hidden')) return;
-    flow.candidates = candidates;
+    const linkCandidates = flow.candidates.filter(c => c.fromLink);
+    flow.candidates = linkCandidates.concat(
+      candidates.filter(c => !linkCandidates.some(l => l.url === c.url)));
     // ao editar, a capa que já é do filme vem marcada (ou o "sem capa",
-    // se foi assim que escolheram): confirmar sem mexer não troca a capa
-    let preselect = candidates[0] || 'none';
+    // se foi assim que escolheram): salvar sem mexer não troca a capa
+    let preselect = flow.candidates[0] || 'none';
     let keptCurrentOnly = false;
-    if (flow.mode === 'edit' && flow.movieId in posterChoiceByMovieId) {
-      const current = posterChoiceByMovieId[flow.movieId];
+    if (flow.mode === 'edit' && flow.coverTouched && flow.selected &&
+        flow.selected !== 'none' &&
+        !flow.candidates.some(c => sameCoverChoice(c, flow.selected))) {
+      // capa escolhida na mão continua na grade, mesmo com nome novo
+      flow.candidates = [flow.selected].concat(flow.candidates);
+    } else if (flow.mode === 'edit' && !flow.coverTouched && hint !== undefined &&
+        (flow.movieId in posterChoiceByMovieId || hint)) {
+      const current = flow.movieId in posterChoiceByMovieId
+        ? posterChoiceByMovieId[flow.movieId] : hint;
       if (current === null) {
         preselect = 'none';
-      } else {
-        const match = candidates.find(c => (current.id && c.id === current.id) || c.url === current.url);
+      } else if (current) {
+        const match = flow.candidates.find(c => (current.id && c.id === current.id) || c.url === current.url);
         if (match) {
+          // capa atual primeiro e marcada, na frente da sugerida
           match.current = true;
+          flow.candidates = [match].concat(
+            flow.candidates.filter(c => c !== match));
           preselect = match;
         } else if (posterKey(title) === posterKey(flow.oldTitle)) {
           // nome não mudou e a busca não achou a capa atual: ela entra
-          // como opção pra dar pra manter do jeito que está
+          // primeiro, marcada, pra dar pra manter do jeito que está
           const currentCandidate = Object.assign({}, current, { current: true, recommended: false });
           keptCurrentOnly = !candidates.length;
-          flow.candidates = candidates.length
-            ? [candidates[0], currentCandidate].concat(candidates.slice(1)).slice(0, 3)
-            : [currentCandidate];
+          flow.candidates = [currentCandidate].concat(flow.candidates);
           preselect = currentCandidate;
         }
       }
     }
-    if (keptCurrentOnly) ui.status.textContent = 'Não achei capas novas pra esse nome, mas dá pra manter a capa atual ou deixar sem capa.';
-    else if (flow.candidates.length >= 3) ui.status.textContent = 'Toca na capa do filme certo pra confirmar que é ele.';
-    else if (flow.candidates.length === 2) ui.status.textContent = 'Achei duas capas pra esse nome. Toca na do filme certo.';
-    else if (flow.candidates.length === 1) ui.status.textContent = 'Só achei uma capa pra esse nome. Confere se é o filme certo.';
-    else ui.status.textContent = 'Não achei nenhuma capa pra esse nome. Dá pra ' +
-      (flow.mode === 'add' ? 'adicionar' : 'salvar') + ' sem capa mesmo.';
-    renderCoverOptions();
-    if (!flow.selected) selectCover(preselect); // sugerida (ou a atual) já vem marcada
+    if (flow.selected && flow.selected.fromLink) ui.status.textContent = 'Capa do link pronta. Confirma aí embaixo pra ' + (flow.mode === 'add' ? 'adicionar' : 'salvar') + ' com ela.';
+    else if (keptCurrentOnly) ui.status.textContent = 'Não achei fotos novas pra esse título. Dá pra manter a capa atual, colar um link ou deixar sem capa.';
+    else if (flow.candidates.length) ui.status.textContent = 'Toca na foto que você quer como capa:';
+    else ui.status.textContent = 'Não achei foto desse título. Cola um link ali em cima ou deixa sem capa.';
+    if (!flow.coverTouched) flow.selected = preselect;
+    renderCoverOptions(); // sugerida (ou a atual) já vem marcada
   }
 
-  function coverChoicePayload(choice) {
+  function coverChoicePayload(choice, auto) {
     return JSON.stringify({
       poster: choice
-        ? { id: choice.id || '', url: choice.url, name: choice.name, year: choice.year, kind: choice.kind }
-        : null
+        ? {
+            id: choice.id || '', url: choice.url, name: choice.name,
+            year: choice.year, kind: choice.kind, label: choice.label || 'Pôster'
+          }
+        : null,
+      auto: !!auto
     });
   }
   function sameCoverChoice(a, b) {
@@ -2974,24 +4227,71 @@
   }
 
   async function confirmCoverChoice() {
-    if (!coverFlow || coverFlow.sending || !coverFlow.selected || !coverFlow.title) return;
+    if (!coverFlow || coverFlow.sending || !coverFlow.selected) return;
     if (!requireLogin()) return;
     const flow = coverFlow, ui = coverUI();
     // o nome salvo é exatamente o que a pessoa escreveu: trocar a capa
     // nunca acrescenta ano nem troca o título pelo nome do filme achado
-    const title = flow.title;
+    const title = ui.input.value.trim();
+    if (!title) { showToast('Escreve o nome do filme primeiro.'); ui.input.focus(); return; }
+    flow.title = title;
     const choice = flow.selected === 'none' ? null : flow.selected;
+    let editSave = null;
     if (flow.mode === 'edit') {
-      // nome e capa iguais aos de agora: não salva nada à toa, mas sai
-      // da tela do mesmo jeito, de volta pra lista
+      if (searchingStreamingIds.has(flow.movieId)) {
+        showToast('Espera a procura de streaming terminar pra salvar.');
+        return;
+      }
       const hasStoredChoice = flow.movieId in posterChoiceByMovieId;
       const autoKey = posterKey(flow.oldTitle);
       const coverUnchanged = hasStoredChoice
         ? sameCoverChoice(choice, posterChoiceByMovieId[flow.movieId])
         : (autoKey in posterCache && sameCoverChoice(choice, posterCache[autoKey] || null));
-      if (title === flow.oldTitle && coverUnchanged) {
+      // streaming/lançamento dos campos: texto livre, esvaziar apaga a
+      // tag. O que está nos campos é o que salva, junto com nome e capa.
+      const currentTags = tagsByMovieId[flow.movieId] || {};
+      const fieldPlatform = normalizePlatform(inputEditPlatform.value.trim());
+      const fieldRelease = inputEditRelease.value.trim() || null;
+      const fieldsChanged = fieldPlatform !== flow.initialPlatform ||
+        fieldRelease !== flow.initialRelease;
+      // não mexeu nos campos: vale a tag de agora, não a de quando abriu
+      const platform = fieldsChanged ? fieldPlatform : (currentTags.platform || null);
+      const release = fieldsChanged ? fieldRelease : (currentTags.release || null);
+      const parsed = release ? parseReleaseText(release) : null;
+      const tagsChanged = fieldsChanged &&
+        (platform !== (currentTags.platform || null) ||
+         release !== (currentTags.release || null));
+      const tags = {
+        platform, release,
+        releaseDate: release && release === currentTags.release
+          ? (currentTags.releaseDate || (parsed ? parsed.iso : null))
+          : (parsed ? parsed.iso : null),
+        precision: release && release === currentTags.release
+          ? (currentTags.precision || (parsed ? parsed.precision : null))
+          : (parsed ? parsed.precision : null),
+        // mexeu nos campos: tag manual manda; não mexeu, mantém o
+        // caráter que ela já tinha (automática continua automática)
+        manual: tagsChanged ? true : !!currentTags.manual,
+        auto: tagsChanged ? false : !!currentTags.auto,
+        local: true
+      };
+      const nameChanged = title !== flow.oldTitle;
+      // trocar o nome apaga capa e tags ao reler o histórico, então o
+      // que está na tela (capa marcada, streaming/lançamento dos
+      // campos) é regravado logo depois do registro do nome novo —
+      // nada some por causa da troca de nome
+      const writeTags = tagsChanged ||
+        (nameChanged && !!(platform || release || currentTags.manual));
+      editSave = { coverUnchanged, tags, tagsChanged, writeTags };
+      if (!nameChanged && coverUnchanged && !tagsChanged) {
+        // nada mudou: não salva nada à toa, mas sai da tela do mesmo
+        // jeito, de volta pra lista (se o Procurar streaming já gravou
+        // a tag nesta edição, confirma o salvamento em vez de dizer
+        // que nada mudou)
         finishCoverFlow(flow, ui, flow.movieId);
-        showToast('Nome e capa continuam os mesmos, nada pra salvar.');
+        showToast(flow.streamingSearched
+          ? '✓ “' + title + '” salvo.'
+          : 'Nada mudou, nada pra salvar.');
         scrollToMovie(flow.movieId);
         return;
       }
@@ -3000,11 +4300,12 @@
     ui.confirm.disabled = true;
     ui.confirm.innerHTML = '<span class="spinner"></span>' +
       (flow.mode === 'add' ? 'Adicionando à lista…' : 'Salvando…');
-    ui.status.textContent = flow.mode === 'add'
-      ? 'Enviando “' + title + '” pra lista de todo mundo…'
-      : 'Salvando “' + title + '” pra todo mundo…';
-    if (flow.mode === 'add') await addMovieWithCover(flow, ui, title, choice);
-    else await saveEditedMovie(flow, ui, title, choice);
+    if (flow.mode === 'add') {
+      ui.status.textContent = 'Enviando “' + title + '” pra lista de todo mundo…';
+      await addMovieWithCover(flow, ui, title, choice);
+    } else {
+      await saveEditedMovie(flow, ui, title, choice, editSave);
+    }
   }
 
   async function addMovieWithCover(flow, ui, title, choice) {
@@ -3041,14 +4342,13 @@
     }
   }
 
-  async function saveEditedMovie(flow, ui, title, choice) {
+  async function saveEditedMovie(flow, ui, title, choice, editSave) {
     const nameChanged = title !== flow.oldTitle;
     if (nameChanged) {
       const { data, error } = await sb.from('movies')
         .update({ title: title }).eq('id', flow.movieId).select();
       if (error || !data || !data.length) {
         flow.sending = false;
-        ui.status.textContent = 'Não consegui salvar. Confere sua internet e tenta de novo.';
         updateCoverConfirm();
         showToast(error ? 'Erro ao editar: ' + error.message : 'Esse filme não está mais na lista.');
         return;
@@ -3059,31 +4359,50 @@
     // e a sincronização acontecem depois, sem segurar a pessoa aqui.
     posterChoiceByMovieId[flow.movieId] = choice;
     setPosterChoice(title, choice);
+    if (editSave.writeTags) tagsByMovieId[flow.movieId] = editSave.tags;
     const cached = allMoviesCache.find(m => m.id === flow.movieId);
     if (cached) cached.title = title;
     finishCoverFlow(flow, ui, flow.movieId);
     if (nameChanged) {
-      showToast(choice
-        ? '✓ “' + title + '” salvo, com a capa que você escolheu.'
-        : '✓ “' + title + '” salvo, sem capa.');
-    } else {
+      showToast('✓ “' + title + '” salvo.');
+    } else if (!editSave.coverUnchanged && !editSave.tagsChanged) {
       showToast(choice
         ? '✓ Capa de “' + title + '” atualizada — o nome continua o mesmo.'
         : '✓ “' + title + '” ficou sem capa.');
+    } else if (editSave.tagsChanged && editSave.coverUnchanged) {
+      showToast(editSave.tags.platform || editSave.tags.release
+        ? '✓ Tags de “' + title + '” salvas.'
+        : '✓ Tags de “' + title + '” apagadas.');
+    } else {
+      showToast('✓ “' + title + '” salvo.');
     }
     scrollToMovie(flow.movieId);
     if (nameChanged) {
       // o nome novo entra no histórico do jeito de sempre (o site lê esse
-      // registro); a capa vai num registro próprio logo em seguida, então
-      // ao reler o histórico a escolha nova é a que vale
+      // registro); capa e tags vão em registros próprios logo em
+      // seguida, então ao reler o histórico o que estava na tela de
+      // edição é o que vale
       await logAction('title_edited', flow.movieId, title, flow.oldTitle, title);
     }
-    const choiceSaved = await logAction('poster_edited', flow.movieId, title, null, coverChoicePayload(choice));
-    posterChoiceByMovieId[flow.movieId] = choice; // uma sincronização no meio pode ter apagado
+    let choiceSaved = true;
+    if (!editSave.coverUnchanged || nameChanged) {
+      choiceSaved = await logAction('poster_edited', flow.movieId, title, null, coverChoicePayload(choice));
+      posterChoiceByMovieId[flow.movieId] = choice; // uma sincronização no meio pode ter apagado
+    }
+    let tagsSaved = true;
+    if (editSave.writeTags) {
+      tagsSaved = await logAction('tags_edited', flow.movieId, title, null,
+        tagsPayload(editSave.tags));
+      if (tagsSaved) delete editSave.tags.local;
+      tagsByMovieId[flow.movieId] = editSave.tags; // sincronização no meio não apaga
+    }
     await loadMovies();
     scrollToMovie(flow.movieId);
-    if (!choiceSaved) {
-      showToast('“' + title + '” salvo, mas não consegui guardar a capa escolhida pra próxima vez.');
+    if (!choiceSaved || !tagsSaved) {
+      showToast('“' + title + '” salvo, mas não consegui guardar ' +
+        (!choiceSaved && !tagsSaved ? 'a capa e as tags'
+          : !choiceSaved ? 'a capa escolhida' : 'as tags') +
+        ' pra próxima vez.');
     }
   }
 
@@ -3185,6 +4504,8 @@
       : addedByName + ' adicionou em ' + formatDate(movie.created_at);
     body.appendChild(title);
     body.appendChild(meta);
+    const tagsEl = makeTagsEl(movie);
+    if (tagsEl) body.appendChild(tagsEl);
     div.appendChild(body);
 
     const side = document.createElement('div');
@@ -3279,7 +4600,7 @@
 
   async function loadMoviesOnce() {
     if (!sb) return;
-    await Promise.all([loadRatings(), loadCommentCounts(), loadPosterChoices(), loadRatePromptData()]);
+    await Promise.all([loadRatings(), loadCommentCounts(), loadPosterChoices(), loadTags(), loadRatePromptData()]);
     const { data, error } = await sb.from('movies').select('*')
       .order('watched', { ascending: true })
       .order('created_at', { ascending: false });
@@ -3298,6 +4619,7 @@
       if (openMovie) renderDetailModal(openMovie);
       else closeDetail();
     }
+    ensureAutoInfo(); // capa e tags automáticas, em segundo plano
     // alguém marcou assistido e eu ainda não avaliei? o popup aparece
     // de cara (com um respiro pra lista renderizar e o registro de
     // quem marcou chegar). Se tiver folha aberta, ele espera fechar.
@@ -3367,6 +4689,11 @@
       metaText += ' · ' + foundPoster.year;
     }
     detailMeta.textContent = metaText;
+    // detalhe é só informativo: streaming/lançamento aparecem como
+    // pílulas, sem campo nenhum — editar é pelo lapiszinho
+    detailTagsEl.innerHTML = '';
+    const detailTags = makeTagsEl(movie);
+    if (detailTags) detailTagsEl.appendChild(detailTags);
 
     btnToggleWatched.className = 'btn-watched' + (movie.watched ? ' on' : '');
     btnToggleWatched.innerHTML = (movie.watched ? ICON_CHECK + 'Assistido' : ICON_EYE + 'Marcar como assistido');
@@ -3444,6 +4771,162 @@
       detailNotWatchedNote.classList.remove('hidden');
     }
   }
+
+  // botão "Procurar streaming" da edição (só aparece pelo lapiszinho):
+  // força a mesma busca do preenchimento automático (TVmaze pra série,
+  // servidorzinho do site pra filme e série como reserva) na hora,
+  // ignorando a trava de uma tentativa por sessão/dias e podendo
+  // atualizar uma tag que já existe. Achou, preenche o campo "Onde
+  // assistir" e grava a tag na hora; não achando, a tag atual fica como
+  // está. Lançamento futuro atualiza a data e não inventa streaming.
+  // Se o nome foi mudado na tela e ainda não salvou, procura pelo nome
+  // novo e só preenche os campos — quem grava é o Salvar, junto com o
+  // nome novo. O título salvo nunca muda por causa da procura.
+  function paintSearchStreamingBtn(movieId) {
+    const searching = searchingStreamingIds.has(movieId);
+    btnSearchStreaming.disabled = searching;
+    btnSearchStreaming.setAttribute('aria-busy', searching ? 'true' : 'false');
+    btnSearchStreaming.innerHTML = searching
+      ? '<span class="spinner"></span>Procurando…'
+      : ICON_SEARCH + 'Procurar streaming';
+  }
+  btnSearchStreaming.addEventListener('click', async () => {
+    const movieId = coverFlow && coverFlow.mode === 'edit'
+      ? coverFlow.movieId : currentDetailMovieId;
+    const movie = allMoviesCache.find(m => m.id === movieId);
+    if (!movie || searchingStreamingIds.has(movie.id) ||
+        (coverFlow && coverFlow.sending) || !requireLogin()) return;
+    const editedTitle = coverFlow && coverFlow.mode === 'edit' &&
+      coverFlow.movieId === movie.id
+      ? inputEditMovie.value.trim() : movie.title;
+    const titleOverride = editedTitle && editedTitle !== movie.title
+      ? editedTitle : null;
+    const searchMovie = titleOverride
+      ? { id: movie.id, title: titleOverride } : movie;
+    const fillEditFields = (platform, release) => {
+      if (coverFlow && coverFlow.mode === 'edit' &&
+          coverFlow.movieId === movie.id) {
+        if (platform !== undefined) inputEditPlatform.value = platform || '';
+        if (release !== undefined) inputEditRelease.value = release || '';
+      }
+    };
+    searchingStreamingIds.add(movie.id);
+    paintSearchStreamingBtn(movie.id);
+    updateCoverConfirm(); // Salvar espera a procura terminar
+    try {
+      // fontes fresquinhas também: o cache da capa pode ser de antes
+      // de a série/filme entrar num streaming
+      delete posterSourcesCache[posterKey(searchMovie.title)];
+      const result = await computeAutoTags(searchMovie,
+        { manual: true, freshTitle: !!titleOverride });
+      const stillThere = allMoviesCache.find(m => m.id === movie.id);
+      if (!stillThere || stillThere.title !== movie.title) {
+        showToast('Esse filme mudou enquanto eu procurava — toca de novo pra procurar.');
+        return;
+      }
+      // ainda não lançou: não inventa streaming, mantém o que já tinha
+      const foundPlatform = result.release ? null : result.platform;
+      if (titleOverride) {
+        // nome novo ainda não salvo: só preenche os campos, o Salvar
+        // grava tudo junto
+        if (result.release) fillEditFields(undefined, result.release);
+        else if (foundPlatform) fillEditFields(foundPlatform, undefined);
+        if (result.release) {
+          showToast('“' + titleOverride + '” ainda não lançou — estreia em ' +
+            result.release + '. Quando lançar, procura de novo.');
+        } else if (foundPlatform) {
+          showToast('Achou: ' + foundPlatform + ' ✓ Salva pra guardar.');
+        } else if (result.streamingFailed) {
+          showToast('Não consegui procurar agora — confere a internet e toca de novo.');
+        } else {
+          showToast('Não achei onde esse filme passa no Brasil ainda.');
+        }
+        return;
+      }
+      // base é a tag de agora (pode ter mudado enquanto procurava)
+      const currentRaw = tagsByMovieId[movie.id];
+      const current = currentRaw || {};
+      const futureRelease = result.release
+        ? { release: result.release, releaseDate: result.releaseDate,
+            precision: result.precision }
+        : (!result.platform && current.release && !releasePassed(current)
+            ? { release: current.release,
+                releaseDate: current.releaseDate || null,
+                precision: current.precision || null }
+            : null);
+      const tags = {
+        platform: foundPlatform || current.platform || null,
+        release: futureRelease ? futureRelease.release : null,
+        releaseDate: futureRelease ? futureRelease.releaseDate : null,
+        precision: futureRelease ? futureRelease.precision : null,
+        manual: !foundPlatform && !!current.manual,
+        auto: foundPlatform ? true : !current.manual,
+        local: true
+      };
+      const changed =
+        tags.platform !== (current.platform || null) ||
+        tags.release !== (current.release || null) ||
+        tags.releaseDate !== (current.releaseDate || null) ||
+        tags.precision !== (current.precision || null);
+      if (changed) {
+        tagsByMovieId[movie.id] = tags;
+        fillEditFields(tags.platform, tags.release);
+        renderLists();
+        if (currentTab === 'ranking') renderTopList();
+        if (currentDetailMovieId === movie.id &&
+            !detailModal.classList.contains('hidden')) {
+          renderDetailModal(stillThere);
+        }
+        const saved = await logAction('tags_edited', movie.id, movie.title,
+          null, tagsPayload(tags));
+        if (!saved) {
+          if (currentRaw) tagsByMovieId[movie.id] = currentRaw;
+          else delete tagsByMovieId[movie.id];
+          fillEditFields(current.platform, current.release);
+          renderLists();
+          if (currentTab === 'ranking') renderTopList();
+          showToast('Achei, mas não consegui salvar a tag de “' +
+            movie.title + '”. Toca de novo pra tentar.');
+          return;
+        }
+        delete tags.local;
+        tagsByMovieId[movie.id] = tags; // sincronização no meio não apaga
+        if (coverFlow && coverFlow.mode === 'edit' &&
+            coverFlow.movieId === movie.id) {
+          coverFlow.initialPlatform = tags.platform;
+          coverFlow.initialRelease = tags.release;
+          coverFlow.streamingSearched = true;
+        }
+        renderLists();
+        if (currentTab === 'ranking') renderTopList();
+      } else if (foundPlatform) {
+        fillEditFields(foundPlatform, undefined);
+      }
+      if (result.release) {
+        showToast('“' + movie.title + '” ainda não lançou — estreia em ' +
+          result.release + '. Quando lançar, procura de novo.');
+      } else if (foundPlatform) {
+        showToast('Achou: ' + foundPlatform + ' ✓');
+      } else if (futureRelease) {
+        showToast('“' + movie.title + '” ainda não lançou — estreia em ' +
+          futureRelease.release + '. Quando lançar, procura de novo.');
+      } else if (result.streamingFailed) {
+        showToast('Não consegui procurar agora — confere a internet e toca de novo.');
+      } else {
+        showToast('Não achei onde esse filme passa no Brasil ainda.');
+      }
+    } catch (e) {
+      showToast('Não consegui procurar agora — confere a internet e toca de novo.');
+    } finally {
+      searchingStreamingIds.delete(movie.id);
+      paintSearchStreamingBtn(movie.id);
+      if (coverFlow && coverFlow.mode === 'edit') updateCoverConfirm();
+      const open = allMoviesCache.find(m => m.id === currentDetailMovieId);
+      if (open && !detailModal.classList.contains('hidden')) {
+        renderDetailModal(open);
+      }
+    }
+  });
 
   // ---- comentários ----
   let justSentCommentId = null, justSentAt = 0;
@@ -3778,6 +5261,8 @@
       case 'unwatched': return name + ' desmarcou "' + title + '"';
       case 'deleted': return name + ' removeu "' + title + '" da lista';
       case 'avatar_changed': return name + ' trocou a foto de perfil';
+      case 'poster_auto': return name + ' colocou a capa automática de "' + title + '"';
+      case 'tags_edited': return name + ' mexeu nas tags de "' + title + '"';
       case 'rating_prompt_dismissed': return name + ' deixou pra avaliar "' + title + '" depois';
       default: return name + ' fez uma alteração em "' + title + '"';
     }
@@ -3798,11 +5283,14 @@
   async function loadHistory() {
     if (!sb) return;
     historyList.innerHTML = '<div class="history-empty">Carregando...</div>';
-    // troca de foto de perfil fica guardada no histórico, mas não é
-    // movimentação da lista: não aparece aqui (e nem é baixada)
+    // troca de foto de perfil, capa automática e tags ficam guardadas no
+    // histórico, mas não são movimentação da lista: não aparecem aqui
+    // (e nem são baixadas)
     const { data, error } = await sb.from('activity_log').select('*')
       .neq('action', 'avatar_changed')
       .neq('action', 'rating_prompt_dismissed')
+      .neq('action', 'poster_auto')
+      .neq('action', 'tags_edited')
       .order('created_at', { ascending: false }).limit(100);
     if (error) {
       historyList.innerHTML = '<div class="history-empty">' +
@@ -3851,61 +5339,95 @@
     });
   }
 
-  // ---- sorteio ----
-  let drawTimeout = null, drawToken = 0, drawnMovie = null;
-  function runDraw() {
-    clearTimeout(drawTimeout);
-    drawSlot.classList.remove('landed');
-    drawPoster.classList.add('hidden');
-    drawnMovie = null;
+  // ---- sorteio em tela cheia (igual ao Quero Assistir) ----
+  // Gira sozinho ao abrir: 14 trocas de filme aleatório dos "pra
+  // assistir", desacelerando, capa virando a cada troca com título e
+  // tags acompanhando. Ao pousar, a capa cresce e vira "Vai ser esse:".
+  let drawTimer = null, drawToken = 0, drawnMovie = null;
+  let drawPool = [], drawSpinning = false;
+  function renderDrawTags(movie) {
+    drawTagsEl.innerHTML = '';
+    const tagsEl = makeTagsEl(movie);
+    if (tagsEl) drawTagsEl.appendChild(tagsEl);
+  }
+  function renderDrawMovie(movie, spinning) {
+    drawnMovie = movie;
+    drawStatus.textContent = spinning ? 'Sorteando…' : 'Vai ser esse:';
+    drawPosterWrap.className = 'draw-poster-wrap ' + (spinning ? 'shuffle-flip' : 'pop-in landed');
+    drawPosterWrap.innerHTML = '';
+    drawPosterWrap.appendChild(makePoster(movie.title, 'medium', movie.id));
+    drawTitleEl.textContent = movie.title;
+    renderDrawTags(movie);
+    btnDrawAccept.disabled = spinning;
+    btnDrawWatched.disabled = spinning;
+    btnDrawAgain.disabled = spinning || drawPool.length <= 1;
+  }
+  function spinDraw() {
+    clearTimeout(drawTimer);
     const myToken = ++drawToken;
-    if (!pendingMovies.length) {
-      drawSlot.textContent = '?';
+    if (!drawPool.length) {
+      drawSpinning = false;
+      drawnMovie = null;
+      drawStatus.textContent = 'Qual filme hoje?';
+      drawPosterWrap.classList.add('hidden');
+      drawTitleEl.classList.add('hidden');
+      drawTagsEl.classList.add('hidden');
       drawEmpty.classList.remove('hidden');
+      btnDrawAccept.classList.add('hidden');
       btnDrawAgain.classList.add('hidden');
-      btnDrawDetail.classList.add('hidden');
+      btnDrawWatched.classList.add('hidden');
       return;
     }
+    drawPosterWrap.classList.remove('hidden');
+    drawTitleEl.classList.remove('hidden');
+    drawTagsEl.classList.remove('hidden');
     drawEmpty.classList.add('hidden');
-    btnDrawAgain.classList.add('hidden');
-    btnDrawDetail.classList.add('hidden');
-    const totalTicks = 30;
-    let tick = 0;
-    function nextTick() {
-      if (myToken !== drawToken) return;
-      const pick = pendingMovies[Math.floor(Math.random() * pendingMovies.length)];
-      drawSlot.textContent = pick.title;
-      drawnMovie = pick;
-      tick++;
-      if (tick >= totalTicks) {
-        drawSlot.classList.add('landed');
-        paintPosterEl(drawPoster, pick.title, 'medium', pick.id);
-        drawPoster.classList.remove('hidden');
-        btnDrawAgain.classList.remove('hidden');
-        btnDrawDetail.classList.remove('hidden');
-        return;
-      }
-      const progress = tick / totalTicks;
-      drawTimeout = setTimeout(nextTick, 70 + Math.pow(progress, 2) * 260);
+    btnDrawAccept.classList.remove('hidden');
+    btnDrawAgain.classList.remove('hidden');
+    btnDrawWatched.classList.remove('hidden');
+    const pickRandom = () => drawPool[Math.floor(Math.random() * drawPool.length)];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (drawPool.length <= 1 || reducedMotion) {
+      drawSpinning = false;
+      renderDrawMovie(pickRandom(), false);
+      return;
     }
-    nextTick();
+    drawSpinning = true;
+    let ticks = 0;
+    const totalTicks = 14;
+    const step = () => {
+      if (myToken !== drawToken) return;
+      ticks++;
+      if (ticks < totalTicks) {
+        renderDrawMovie(pickRandom(), true);
+        drawTimer = setTimeout(step, 60 + ticks * 18);
+      } else {
+        drawSpinning = false;
+        renderDrawMovie(pickRandom(), false);
+      }
+    };
+    step();
   }
   btnOpenDraw.addEventListener('click', () => {
+    drawPool = pendingMovies.slice(); // só os "pra assistir"
     drawModal.classList.remove('hidden');
-    runDraw();
+    spinDraw();
   });
-  btnDrawAgain.addEventListener('click', runDraw);
+  btnDrawAgain.addEventListener('click', () => { if (!drawSpinning) spinDraw(); });
   function closeDraw() {
     drawToken++;
-    clearTimeout(drawTimeout);
+    clearTimeout(drawTimer);
+    drawSpinning = false;
     drawModal.classList.add('hidden');
+    scheduleRatePromptCheck(600);
   }
+  btnDrawAccept.addEventListener('click', closeDraw); // "É esse! Bora assistir": só fecha
   btnDrawClose.addEventListener('click', closeDraw);
-  drawModal.addEventListener('click', e => { if (e.target === drawModal) closeDraw(); });
-  btnDrawDetail.addEventListener('click', () => {
-    if (!drawnMovie) return;
+  btnDrawWatched.addEventListener('click', () => {
+    if (!drawnMovie || drawSpinning) return;
+    const movie = allMoviesCache.find(m => m.id === drawnMovie.id) || drawnMovie;
     closeDraw();
-    openMovieDetail(drawnMovie);
+    openMovieDetail(movie); // detalhe pra marcar assistido e dar nota
   });
 
   // fechar folhas com Esc
@@ -3915,8 +5437,8 @@
     else if (!rateModal.classList.contains('hidden')) dismissRatePopup();
     else if (!avatarModal.classList.contains('hidden') && !savingAvatar) closeAvatarModal();
     else if (!editModal.classList.contains('hidden')) closeCoverModal();
-    else if (!detailModal.classList.contains('hidden')) closeDetail();
     else if (!drawModal.classList.contains('hidden')) closeDraw();
+    else if (!detailModal.classList.contains('hidden')) closeDetail();
     else if (!addModal.classList.contains('hidden')) closeCoverModal();
   });
 </script>

@@ -3,7 +3,7 @@
 // static assets are cache-first with background refresh, and anything
 // cross-origin (Supabase data, cover images, fonts) is left untouched so
 // live data is never cached.
-const CACHE = 'cinelist-v4';
+const CACHE = 'cinelist-v5';
 const CORE = [
   './',
   './manifest.webmanifest',
